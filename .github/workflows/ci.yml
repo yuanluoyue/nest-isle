@@ -85,7 +85,7 @@ jobs:
           set -e
           RESP=$(curl -fsS -X POST http://localhost:3000/api/v1/auth/login \
             -H 'Content-Type: application/json' \
-            -d '{"username":"admin","password":"123456"}')
+            -d '{"username":"admin","password":"Admin@2026"}')
           echo "$RESP" | grep -q accessToken
 
       - name: Web app is served

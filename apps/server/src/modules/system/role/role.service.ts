@@ -12,13 +12,17 @@ import {
   sysRoleDept,
 } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
+import { ChangeLogService } from '../../../core/audit/change-log.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { QueryRoleDto } from './dto/query-role.dto';
 
 @Injectable()
 export class RoleService {
-  constructor(private databaseService: DatabaseService) {}
+  constructor(
+    private databaseService: DatabaseService,
+    private changeLog: ChangeLogService,
+  ) {}
 
   private get db() {
     return this.databaseService.db;
@@ -192,6 +196,26 @@ export class RoleService {
         createdAt: sysRole.createdAt,
         updatedAt: sysRole.updatedAt,
       });
+
+    // 数据范围改动等于改「谁能看多少数据」，属于必须留痕的权限变更。
+    // after 用 updated 合并 updateData：updated 的 select 没带 dataScope，
+    // 直接比较会把「没改」误记成「被清空」。
+    await this.changeLog.record({
+      tableName: 'sys_role',
+      recordId: id,
+      recordLabel: updated.name,
+      action: 'update',
+      before: role,
+      after: { ...updated, ...updateData },
+      fields: [
+        { key: 'name', label: '角色名称' },
+        { key: 'code', label: '角色编码' },
+        { key: 'sort', label: '排序' },
+        { key: 'status', label: '状态' },
+        { key: 'dataScope', label: '数据范围' },
+        { key: 'remark', label: '备注' },
+      ],
+    });
 
     return updated;
   }

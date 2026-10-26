@@ -10,6 +10,7 @@ import {
   Max,
   Length,
 } from 'class-validator';
+import { IsSafePassword } from '../../../../common/validator/is-safe-password.decorator';
 
 export class CreateUserDto {
   @ApiProperty({ description: '用户名', example: 'zhangsan' })
@@ -18,10 +19,13 @@ export class CreateUserDto {
   @Length(2, 50)
   username: string;
 
-  @ApiProperty({ description: '密码', example: '123456' })
+  @ApiProperty({
+    description: '初始密码（至少 8 位，需同时含字母和数字）',
+    example: 'InitPass2026',
+  })
   @IsString()
   @IsNotEmpty()
-  @Length(6, 50)
+  @IsSafePassword()
   password: string;
 
   @ApiPropertyOptional({ description: '昵称' })

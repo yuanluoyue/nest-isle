@@ -98,7 +98,7 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-nest-isle}
       MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
-      # 启动即建表 + 写种子，首启即可用 admin / 123456 登录
+      # 启动即建表 + 写种子，首启即可用 admin / Admin@2026 登录（上线前务必改）
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
       RUN_SEED: ${RUN_SEED:-true}
       # none | stdout | otel

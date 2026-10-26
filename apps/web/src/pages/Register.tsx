@@ -38,6 +38,10 @@ export function RegisterPage() {
     }
     if (form.password.length < 8) {
       setError('密码至少 8 位');
+    }
+    // 与后端 password-policy 保持一致：只在前端挡一遍，最终以后端校验为准
+    if (!/[a-zA-Z]/.test(form.password) || !/\d/.test(form.password)) {
+      setError('密码需同时包含字母和数字');
       return;
     }
     if (form.password !== form.confirm) {
@@ -110,7 +114,7 @@ export function RegisterPage() {
           />
         </Field>
 
-        <Field label="密码" hint="至少 8 位">
+        <Field label="密码" hint="至少 8 位，需含字母和数字">
           <Input
             type="password"
             value={form.password}

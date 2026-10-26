@@ -21,3 +21,9 @@ export const getUserMenus = () =>
 
 export const getCaptcha = () =>
   request.get<any, { captchaId: string; svg: string }>('/auth/captcha');
+
+export const changePassword = (oldPassword: string, newPassword: string) =>
+  request.put<any, { success: boolean }>('/auth/password', {
+    oldPassword,
+    newPassword,
+  });

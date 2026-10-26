@@ -25,4 +25,5 @@ export * from './sys-search.schema';
 export * from './sys-billing.schema';
 export * from './sys-credit.schema';
 export * from './sys-affiliate.schema';
+export * from './sys-data-change.schema';
 export * from './relations';

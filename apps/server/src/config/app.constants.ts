@@ -56,3 +56,19 @@ export const DEFAULT_DEPT_CODE = 'hq';
 
 /** 默认部门的初始名称（仅种子创建时使用，之后改名字不影响挂载关系） */
 export const DEFAULT_DEPT_NAME = '总公司';
+
+/**
+ * 登录失败锁定策略。
+ *
+ * 为什么是「账号维度 5 次 / 15 分钟」而不是「IP 维度」：
+ * 撞库脚本换 IP 的成本远低于换账号，按 IP 拦基本拦不住；
+ * 代价是知道用户名的人可以恶意把别人锁住 15 分钟——所以锁定时间要短，
+ * 并且要留登录日志里的 IP 便于追溯。
+ */
+export const LOGIN_MAX_FAILURES = 5;
+
+/** 失败计数窗口（秒）。窗口内没再失败就自动清零。 */
+export const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+
+/** 达到阈值后锁定的时长（秒） */
+export const LOGIN_LOCK_SECONDS = 15 * 60;

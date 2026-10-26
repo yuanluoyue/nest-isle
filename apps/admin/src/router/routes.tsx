@@ -27,6 +27,7 @@ const OperateLogPage = React.lazy(() => import('../pages/monitor/operate-log'));
 const LoginLogPage = React.lazy(() => import('../pages/monitor/login-log'));
 const JobPage = React.lazy(() => import('../pages/monitor/job'));
 const SessionPage = React.lazy(() => import('../pages/monitor/session'));
+const DataChangePage = React.lazy(() => import('../pages/monitor/data-change'));
 const AiProviderPage = React.lazy(() => import('../pages/ai/provider'));
 const AiModelPage = React.lazy(() => import('../pages/ai/model'));
 const AiPlaygroundPage = React.lazy(() => import('../pages/ai/playground'));
@@ -82,6 +83,7 @@ export const routeObjects: RouteObject[] = [
           { path: 'login-log', element: LazyLoad(LoginLogPage) },
           { path: 'job', element: LazyLoad(JobPage) },
           { path: 'session', element: LazyLoad(SessionPage) },
+          { path: 'data-change', element: LazyLoad(DataChangePage) },
         ],
       },
       {

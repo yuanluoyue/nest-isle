@@ -6,6 +6,7 @@ import { JwtStrategy } from './jwt.strategy';
 import { PermissionService } from './permission.service';
 import { PermissionsGuard } from './permissions.guard';
 import { DataScopeService } from './data-scope.service';
+import { LoginAttemptService } from './login-attempt.service';
 import { SessionFeatureModule } from '../../modules/monitor/session/session.module';
 import { DatabaseModule } from '../../database/database.module';
 
@@ -34,6 +35,7 @@ import { DatabaseModule } from '../../database/database.module';
     PermissionService,
     PermissionsGuard,
     DataScopeService,
+    LoginAttemptService,
   ],
   exports: [
     JwtModule,
@@ -41,6 +43,7 @@ import { DatabaseModule } from '../../database/database.module';
     PermissionService,
     PermissionsGuard,
     DataScopeService,
+    LoginAttemptService,
   ],
 })
 export class AuthModule {}

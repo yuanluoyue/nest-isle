@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, eq, isNull, sum } from 'drizzle-orm';
 import { sysFile } from '../../database/schema';
@@ -6,6 +6,11 @@ import { DatabaseService } from '../../database/database.service';
 import { StorageAdapter } from '../../core/storage/storage.adapter';
 import type { UploadedFile } from '../../types/uploaded-file';
 import { LoggerService } from '../../core/observability/logger/logger.service';
+import {
+  assertUploadAllowed,
+  MAX_AVATAR_SIZE,
+  UploadRejectedError,
+} from '../../common/security/upload-policy';
 
 @Injectable()
 export class FileService {
@@ -36,10 +41,25 @@ export class FileService {
   }
 
   async upload(file: UploadedFile, createdBy: string, directory = 'uploads') {
-    const ext = file.originalname.split('.').pop();
+    // 扩展名 + MIME 双重校验，不通过直接抛 400。
+    // 之前的实现直接拿 originalname 拆扩展名拼存储路径，等于什么都能传。
+    let ext: string;
+    try {
+      const checked = assertUploadAllowed(file, {
+        imagesOnly: directory === 'avatars',
+        maxSize: directory === 'avatars' ? MAX_AVATAR_SIZE : undefined,
+      });
+      ext = checked.ext;
+    } catch (err) {
+      if (err instanceof UploadRejectedError) {
+        throw new BadRequestException(err.message);
+      }
+      throw err;
+    }
+
     const timestamp = Date.now();
     const randomStr = Math.random().toString(36).substring(2, 8);
-    const name = `${timestamp}-${randomStr}.${ext}`;
+    const name = `${timestamp}-${randomStr}${ext}`;
     const path = `${directory}/${name}`;
 
     const result = await this.storageAdapter.upload(

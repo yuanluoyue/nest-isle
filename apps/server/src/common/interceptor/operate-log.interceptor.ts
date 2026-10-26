@@ -72,7 +72,8 @@ export class OperateLogInterceptor implements NestInterceptor {
             ip,
             status: 1,
             request: body,
-            response: err instanceof Error ? err.message : 'Internal Server Error',
+            response:
+              err instanceof Error ? err.message : 'Internal Server Error',
           });
         },
       }),

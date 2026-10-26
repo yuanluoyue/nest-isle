@@ -30,6 +30,7 @@ nest-isle/
 │   ├── observability.md   三档可插拔怎么用、怎么换实现
 │   ├── ROADMAP-saas.md    从底座到「能收钱的 SaaS」的分阶段计划
 │   ├── codegen.md         代码生成器设计（读表 → 生成 CRUD，含增量保护）
+│   ├── multi-tenant.md    多租户方案（三种隔离模式取舍、RLS 兜底、分阶段落地）
 │   └── form-designer.md   表单设计器现状诊断与选型（为什么该换掉 form-render）
 └── .github/workflows/ci.yml  typecheck + 单测 + 构建 + compose 冒烟
 ```
@@ -48,7 +49,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 | 入口 | 地址 | 账号 |
 | --- | --- | --- |
 | C 端 | http://localhost:8080 | 自行注册 |
-| 管理后台 | http://localhost:5173 | `admin` / `123456` |
+| 管理后台 | http://localhost:5173 | `admin` / `Admin@2026`（上线前务必修改） |
 | API | http://localhost:3000/api/v1 | — |
 | Swagger | http://localhost:3000/api-docs | 生产默认关闭（`SWAGGER_ENABLED=true` 打开） |
 
@@ -117,17 +118,19 @@ OBSERVABILITY=none | stdout | otel
 | 模块 | 说明 |
 | --- | --- |
 | 认证 | 登录（验证码可选）、C 端注册、JWT 双 Token 无感刷新、会话存 Redis、强制下线 |
-| 账号安全 | 邮箱验证码、找回密码（token 一次性、改密后全端下线） |
+| 账号安全 | 密码强度策略、登录失败锁定（5 次 / 15 分钟，Redis 计数）、邮箱验证码、找回密码、管理员重置后强制改密并踢下线 |
 | RBAC | 用户-角色-菜单，动态菜单 + 按钮级权限 |
 | 组织与数据权限 | 部门树（防环检测、删除时自动收编用户）；角色 5 档数据范围：全部 / 自定义 / 本部门 / 本部门及以下 / 仅本人 |
 | 默认部门 | 注册与后台建用户时自动挂到 `code=hq` 的部门，可用 `DEFAULT_DEPT_CODE` 改。缺失时按需补建，不阻塞注册 |
+| 批处理 | 用户 Excel 导入（逐行报错、失败不阻塞其他行）/ 导出 / 模板下载；批量删除、批量启停 |
+| 审计 | 操作日志（请求/响应脱敏 + 截断）、登录日志、**字段级数据变更**（谁把哪个字段从什么改成了什么） |
 | 订阅与额度 | 套餐后台 CRUD（元进分存）、订单、订阅状态机；额度账户 + 流水 + 原子扣减（幂等键防重复扣费） |
 | 支付 | `PaymentProvider` 端口 + mock 通道（含 HMAC 验签，可完整跑通回调闭环） |
 | 分销 | 推广码、注册绑定归属、支付后按比例生佣、待确认→确认→结算状态机 |
 | 邮件 | `EmailPort` 端口 + console 通道（开发态写日志不发信） |
 | 用户/角色/菜单/字典/通知/配置 | 完整 CRUD，操作审计 |
 | 定时任务 | Cron 调度、启停、立即执行、执行日志 |
-| 文件 | `StorageAdapter` 抽象 + MinIO 实现 |
+| 文件 | `StorageAdapter` 抽象 + MinIO 实现；扩展名 + MIME 双重白名单（html/svg/js 一律拒收），头像单独限 2MB |
 | AI | 供应商/模型/Prompt 管理（API Key 只写不读）、Playground（SSE 流式）、调用日志、按 token 扣额度 |
 | 表单引擎 | 可视化设计器、数据源（字典/静态/API）、记录与版本 |
 | 站内信 | WebSocket 实时推送（nginx 已配 upgrade 透传） |
@@ -147,6 +150,16 @@ OBSERVABILITY=none | stdout | otel
 API 数据源 SSRF 防护（域名白名单 + 内网拦截 + 5s 超时）· 敏感字段日志脱敏 · 非 root 运行容器 ·
 生产缺密钥拒绝启动。
 
+针对安全评审常见的必答项：
+
+| 项 | 现状 |
+| --- | --- |
+| 密码强度 | ≥8 位、需含字母和数字、拒绝常见弱口令与空格、上限 72 字节（bcrypt 有效长度）。注册 / 改密 / 找回 / 管理员重置 / 后台建用户五条路径统一由 DTO 层 `@IsSafePassword` 拦截 |
+| 登录失败锁定 | 同一账号 15 分钟内连续失败 5 次锁定 15 分钟，计数存 Redis（多副本一致）。账号不存在也计数，避免被当作用户名枚举器。管理员可在用户列表手动解锁 |
+| 初始密码 | 后台新建 / 导入 / 管理员重置的密码统一置 `must_change_password=1`，登录后强制改密（全屏拦截，刷新与直连 URL 都绕不过）；重置后旧会话立即失效 |
+| 审计脱敏 | 操作日志的请求体与响应体入库前递归脱敏（password / token / apiKey / secret / signature 等），并截断到 4000 字符 |
+| 上传类型 | 扩展名 + MIME 双重白名单，html / svg / js / 可执行文件一律拒收；头像限 2MB、其余 10MB |
+
 ## 已知边界
 
 - **支付是 mock 通道**：闭环完整（下单 → 验签回调 → 订阅生效 → 发额度 → 记佣金），但没有真实收款。接 Stripe / 微信支付时新增一个 `PaymentProvider` 实现即可，业务层不用改
@@ -157,6 +170,10 @@ API 数据源 SSRF 防护（域名白名单 + 内网拦截 + 5s 超时）· 敏�
 - 支付通道是 mock，`/mock-pay` 收银台点「模拟支付成功」走的是真实回调同一条代码路径；该接口在 `NODE_ENV=production` 下返回 404
 - 营销页主包 ~257 kB（gzip 87 kB），大头是 Landing 自身的 JSX，下一步可做预渲染或内容分块
 - 表单设计器基于 `fr-generator`（已停止维护），详见 `docs/form-designer.md` 的换型方案
+- **监控面板不在本服务内**：服务/缓存监控交给 Prometheus + Grafana（`docker/docker-compose.observability.yml`），应用只负责暴露指标和 trace，不自建一套只能在自家后台看的监控页
+- **批量与导入导出目前只覆盖用户模块**。通用 Excel 工具在 `apps/server/src/common/excel`，其他模块接入只需定义列
+- **字段级变更审计目前接入 user / role / plan**，其余模块仍需在 service 的 update 里显式调用 `ChangeLogService.record`
+- 多租户未实现：一个部署服务一个组织
 
 ## License
 

@@ -5,6 +5,8 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -23,6 +25,7 @@ import { compareSync, hashSync } from 'bcryptjs';
 import { DEFAULT_MEMBER_ROLE_CODE } from '../../config/app.constants';
 import { DatabaseService } from '../../database/database.service';
 import { CaptchaService } from './captcha.service';
+import { LoginAttemptService } from '../../core/auth/login-attempt.service';
 import { FileService } from '../file/file.service';
 import { LoginLogService } from '../monitor/login-log/login-log.service';
 import { SessionService } from '../monitor/session/session.service';
@@ -61,6 +64,7 @@ export class AuthService {
     private emailService: EmailService,
     private affiliateService: AffiliateService,
     private defaultDept: DefaultDeptService,
+    private loginAttempt: LoginAttemptService,
     loggerService: LoggerService,
   ) {
     this.logger = loggerService.child('Auth');
@@ -73,6 +77,9 @@ export class AuthService {
   async login(dto: LoginDto, context: LoginContext = {}) {
     const ip = context.ip ?? null;
     const userAgent = context.userAgent ?? null;
+
+    // 已锁定就直接拒绝，连密码都不比对——否则锁定形同虚设
+    await this.loginAttempt.assertNotLocked(dto.username);
 
     // 验证码：传了就校验；AUTH_REQUIRE_CAPTCHA=true 时强制要求
     const captchaRequired = this.configService.get<boolean>(
@@ -101,10 +108,15 @@ export class AuthService {
     });
 
     if (!user || !user.password || !compareSync(dto.password, user.password)) {
+      // 账号不存在也照样计数：只对存在的账号计数，等于给攻击者一个用户名枚举器
+      const failure = await this.loginAttempt.recordFailure(dto.username);
+
       this.logger.warn({
         action: 'LoginFailed',
-        message: 'Login failed - wrong password',
-        data: { username: dto.username },
+        message: failure.locked
+          ? 'Login failed - account locked'
+          : 'Login failed - wrong password',
+        data: { username: dto.username, remaining: failure.remaining },
       });
       await this.loginLogService.record({
         userId: user?.id ?? null,
@@ -112,10 +124,26 @@ export class AuthService {
         ip,
         userAgent,
         status: 1,
-        message: '用户名或密码错误',
+        message: failure.locked
+          ? `密码错误，账号已锁定 ${Math.ceil(failure.lockSeconds / 60)} 分钟`
+          : '用户名或密码错误',
       });
-      throw new UnauthorizedException('用户名或密码错误');
+
+      if (failure.locked) {
+        throw new HttpException(
+          `登录失败次数过多，账号已锁定 ${Math.ceil(failure.lockSeconds / 60)} 分钟`,
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      throw new UnauthorizedException(
+        failure.remaining <= 2
+          ? `用户名或密码错误，再错 ${failure.remaining} 次账号将被锁定`
+          : '用户名或密码错误',
+      );
     }
+
+    // 登录成功，清掉失败计数
+    await this.loginAttempt.clear(dto.username);
 
     if (user.status === 1) {
       await this.loginLogService.record({
@@ -167,6 +195,8 @@ export class AuthService {
         username: user.username,
         nickname: user.nickname,
         avatar: user.avatar,
+        // 管理员重置密码 / 后台新建账号后，先强制改密再放行
+        mustChangePassword: user.mustChangePassword === 1,
       },
     };
   }
@@ -313,6 +343,10 @@ export class AuthService {
       avatar: user.avatar,
       deptId: user.deptId,
       status: user.status,
+      // 后台靠这个字段决定要不要拦在强制改密页。
+      // 放在 profile 而不是只放登录响应里：刷新页面后 user 会被重新拉取，
+      // 只靠登录响应的话，一刷新就能绕过强制改密。
+      mustChangePassword: user.mustChangePassword === 1,
     };
   }
 
@@ -461,6 +495,51 @@ export class AuthService {
     return { sent: true };
   }
 
+  /**
+   * 当前登录用户改自己的密码。
+   * 这是强制改密的唯一出口：管理员重置密码后把 mustChangePassword 置 1，
+   * 用户登录进来只能走这里把标记清掉。
+   *
+   * 不改动现有会话：密码是自己改的，当前这条会话可信；
+   * 若在这里把人踢下线，强制改密流程会变成「改完立刻被弹回登录页」。
+   */
+  async changePassword(
+    userId: string,
+    oldPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.db.query.sysUser.findFirst({
+      where: and(eq(sysUser.id, userId), isNull(sysUser.deletedAt)),
+      columns: { id: true, password: true, username: true },
+    });
+    if (!user || !user.password) {
+      throw new NotFoundException('用户不存在');
+    }
+    if (!compareSync(oldPassword, user.password)) {
+      throw new BadRequestException('当前密码不正确');
+    }
+    if (compareSync(newPassword, user.password)) {
+      throw new BadRequestException('新密码不能与当前密码相同');
+    }
+
+    await this.db
+      .update(sysUser)
+      .set({
+        password: hashSync(newPassword, 10),
+        mustChangePassword: 0,
+        updatedAt: new Date(),
+      })
+      .where(eq(sysUser.id, userId));
+
+    this.logger.info({
+      action: 'PasswordChanged',
+      message: 'User changed own password',
+      data: { userId },
+    });
+
+    return { success: true };
+  }
+
   async resetPassword(token: string, newPassword: string) {
     const key = `pwd:reset:${token}`;
     const userId = await this.cacheService.get(key);
@@ -473,7 +552,11 @@ export class AuthService {
 
     await this.db
       .update(sysUser)
-      .set({ password: hashSync(newPassword, 10), updatedAt: new Date() })
+      .set({
+        password: hashSync(newPassword, 10),
+        mustChangePassword: 0,
+        updatedAt: new Date(),
+      })
       .where(eq(sysUser.id, userId));
 
     // 密码变了，之前签发的所有 token 必须立刻失效，

@@ -17,13 +17,60 @@ import {
   Tooltip,
   TreeSelect,
   Checkbox,
+  Upload,
+  Alert,
+  Typography,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, KeyOutlined, TeamOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import {
+  PlusOutlined,
+  ReloadOutlined,
+  KeyOutlined,
+  TeamOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  ExportOutlined,
+  ImportOutlined,
+  DownloadOutlined,
+  UnlockOutlined,
+  UploadOutlined,
+} from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import type { UserItem, CreateUserParams, QueryUserParams, RoleItem, DeptItem } from '../../../types/api';
-import { getUserList, createUser, updateUser, deleteUser, resetPassword, assignUserRoles, getUserDetail } from '../../../api/user';
+import type {
+  UserItem,
+  CreateUserParams,
+  QueryUserParams,
+  RoleItem,
+  DeptItem,
+  ImportUsersResult,
+} from '../../../types/api';
+import {
+  getUserList,
+  createUser,
+  updateUser,
+  deleteUser,
+  resetPassword,
+  assignUserRoles,
+  getUserDetail,
+  unlockUser,
+  batchDeleteUsers,
+  batchUpdateUserStatus,
+  exportUsers,
+  downloadImportTemplate,
+  importUsers,
+} from '../../../api/user';
 import { getRoleList } from '../../../api/role';
 import { getDeptTree } from '../../../api/dept';
+import { downloadBlob, filenameFromDisposition } from '../../../utils/download';
+
+/** 与后端 password-policy 保持一致，前端只做即时提示，最终以后端校验为准 */
+const passwordRules = [
+  { required: true, message: '请输入密码' },
+  { min: 8, message: '密码至少 8 位' },
+  {
+    pattern: /^(?=.*[a-zA-Z])(?=.*\d)\S+$/,
+    message: '密码需同时包含字母和数字，且不能有空格',
+  },
+];
 
 const genderMap: Record<number, string> = { 0: '未知', 1: '男', 2: '女' };
 const statusMap: Record<number, { color: string; text: string }> = {
@@ -57,6 +104,17 @@ const UserPage = () => {
 
   // 部门树：筛选与表单共用，只拉一次
   const [deptTree, setDeptTree] = useState<DeptItem[]>([]);
+
+  // 批量操作
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [batchLoading, setBatchLoading] = useState(false);
+
+  // 导入
+  const [importOpen, setImportOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<ImportUsersResult | null>(
+    null,
+  );
 
   const deptTreeOptions = useMemo(() => buildDeptOptions(deptTree), [deptTree]);
 
@@ -186,6 +244,132 @@ const UserPage = () => {
     }
   };
 
+  // ==================== 批量 ====================
+
+  const handleBatchDelete = async () => {
+    if (!selectedRowKeys.length) return;
+    setBatchLoading(true);
+    try {
+      const res = await batchDeleteUsers(selectedRowKeys as string[]);
+      const skipped = res.skipped ?? [];
+      if (skipped.length) {
+        Modal.warning({
+          title: `已删除 ${res.deleted ?? 0} 个，跳过 ${skipped.length} 个`,
+          content: (
+            <ul style={{ paddingLeft: 18, margin: '8px 0 0' }}>
+              {skipped.slice(0, 10).map((s) => (
+                <li key={s.id}>
+                  {s.label ?? s.id}：{s.reason}
+                </li>
+              ))}
+            </ul>
+          ),
+        });
+      } else {
+        message.success(`已删除 ${res.deleted ?? 0} 个用户`);
+      }
+      setSelectedRowKeys([]);
+      fetchData();
+    } catch (err: any) {
+      message.error(err?.message || '批量删除失败');
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
+  const handleBatchStatus = async (status: number) => {
+    if (!selectedRowKeys.length) return;
+    setBatchLoading(true);
+    try {
+      const res = await batchUpdateUserStatus(
+        selectedRowKeys as string[],
+        status,
+      );
+      const skipped = res.skipped ?? [];
+      if (skipped.length) {
+        message.warning(
+          `已更新 ${res.updated ?? 0} 个，跳过 ${skipped.length} 个（${skipped
+            .map((s) => s.reason)
+            .join('、')}）`,
+        );
+      } else {
+        message.success(`已更新 ${res.updated ?? 0} 个用户`);
+      }
+      setSelectedRowKeys([]);
+      fetchData();
+    } catch (err: any) {
+      message.error(err?.message || '批量操作失败');
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
+  const handleUnlock = async (id: string) => {
+    try {
+      await unlockUser(id);
+      message.success('已解除登录锁定');
+    } catch (err: any) {
+      message.error(err?.message || '解锁失败');
+    }
+  };
+
+  // ==================== 导入导出 ====================
+
+  const handleExport = async () => {
+    try {
+      // 带上当前筛选条件，导出的就是「我看到的这批」，而不是全表
+      const res = await exportUsers(query);
+      const disposition = res.headers?.['content-disposition'] as
+        | string
+        | undefined;
+      downloadBlob(
+        res.data,
+        filenameFromDisposition(disposition, 'users.xlsx'),
+      );
+      message.success('导出成功');
+    } catch (err: any) {
+      message.error(err?.message || '导出失败');
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    try {
+      const res = await downloadImportTemplate();
+      const disposition = res.headers?.['content-disposition'] as
+        | string
+        | undefined;
+      downloadBlob(
+        res.data,
+        filenameFromDisposition(disposition, 'user-import-template.xlsx'),
+      );
+    } catch (err: any) {
+      message.error(err?.message || '下载模板失败');
+    }
+  };
+
+  const handleImport = async (file: File) => {
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const res = await importUsers(file);
+      setImportResult(res);
+      if (res.failed === 0) {
+        message.success(`导入完成，新增 ${res.created} 个用户`);
+        setImportOpen(false);
+        fetchData();
+      } else {
+        message.warning(
+          `新增 ${res.created} 个，失败 ${res.failed} 个，请查看明细`,
+        );
+        fetchData();
+      }
+    } catch (err: any) {
+      message.error(err?.message || '导入失败');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const columns: ColumnsType<UserItem> = [
     { title: '用户名', dataIndex: 'username', width: 120 },
     { title: '昵称', dataIndex: 'nickname', width: 120 },
@@ -222,7 +406,7 @@ const UserPage = () => {
     },
     {
       title: '操作',
-      width: 160,
+      width: 200,
       fixed: 'right',
       render: (_, record) => (
         <Space size="small">
@@ -235,6 +419,15 @@ const UserPage = () => {
           <Tooltip title="重置密码">
             <Button type="link" size="small" icon={<KeyOutlined />} onClick={() => handleResetPassword(record)} />
           </Tooltip>
+          <Popconfirm
+            title="解除该账号的登录锁定？"
+            description="连续输错密码被锁定时使用"
+            onConfirm={() => handleUnlock(record.id)}
+          >
+            <Tooltip title="解除锁定">
+              <Button type="link" size="small" icon={<UnlockOutlined />} />
+            </Tooltip>
+          </Popconfirm>
           {record.username !== 'admin' && (
             <Popconfirm title="确定删除该用户吗？" onConfirm={() => handleDelete(record.id)}>
               <Tooltip title="删除">
@@ -339,15 +532,65 @@ const UserPage = () => {
         <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
           <Space>
             <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增用户</Button>
+            <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>导入</Button>
+            <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>
           </Space>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
         </div>
+
+        {/* 批量操作条：没选中时不占位，避免长期挂一排禁用按钮 */}
+        {selectedRowKeys.length > 0 && (
+          <Alert
+            type="info"
+            style={{ marginBottom: 12 }}
+            message={
+              <Space>
+                <span>已选 {selectedRowKeys.length} 项</span>
+                <Button
+                  size="small"
+                  loading={batchLoading}
+                  onClick={() => handleBatchStatus(0)}
+                >
+                  批量启用
+                </Button>
+                <Button
+                  size="small"
+                  loading={batchLoading}
+                  onClick={() => handleBatchStatus(1)}
+                >
+                  批量停用
+                </Button>
+                <Popconfirm
+                  title={`确认删除选中的 ${selectedRowKeys.length} 个用户？`}
+                  description="admin 与当前登录账号会被自动跳过"
+                  onConfirm={handleBatchDelete}
+                >
+                  <Button size="small" danger loading={batchLoading}>
+                    批量删除
+                  </Button>
+                </Popconfirm>
+                <Button size="small" type="link" onClick={() => setSelectedRowKeys([])}>
+                  取消选择
+                </Button>
+              </Space>
+            }
+          />
+        )}
+
         <Table<UserItem>
           rowKey="id"
           columns={columns}
           dataSource={data}
           loading={loading}
           scroll={{ x: 1300 }}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: setSelectedRowKeys,
+            // admin 不允许批量操作，直接从可选范围里排除，比选中后再报错友好
+            getCheckboxProps: (record) => ({
+              disabled: record.username === 'admin',
+            }),
+          }}
           pagination={{
             current: query.page,
             pageSize: query.pageSize,
@@ -359,6 +602,75 @@ const UserPage = () => {
           }}
         />
       </Card>
+
+      {/* 导入弹窗 */}
+      <Modal
+        title="导入用户"
+        open={importOpen}
+        onCancel={() => {
+          setImportOpen(false);
+          setImportResult(null);
+        }}
+        footer={
+          <Space>
+            <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate}>
+              下载模板
+            </Button>
+            <Button onClick={() => setImportOpen(false)}>关闭</Button>
+          </Space>
+        }
+        width={640}
+        destroyOnHidden
+      >
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="逐行导入，失败的行不影响其他行"
+          description="用户名、密码为必填；部门需与系统中已有部门名称一致；导入的账号首次登录需修改密码。"
+        />
+        <Upload
+          accept=".xlsx"
+          maxCount={1}
+          showUploadList={false}
+          beforeUpload={(file) => {
+            handleImport(file as File);
+            // 返回 false 阻止 antd 自己上传，交给上面的接口处理
+            return false;
+          }}
+          disabled={importing}
+        >
+          <Button icon={<UploadOutlined />} loading={importing}>
+            选择 .xlsx 文件
+          </Button>
+        </Upload>
+
+        {importResult && (
+          <div style={{ marginTop: 16 }}>
+            <Typography.Paragraph style={{ marginBottom: 8 }}>
+              共 {importResult.total} 行，成功 {importResult.created} 行，失败{' '}
+              {importResult.failed} 行
+            </Typography.Paragraph>
+            {importResult.errors.length > 0 && (
+              <div
+                style={{
+                  maxHeight: 240,
+                  overflow: 'auto',
+                  background: '#fafafa',
+                  borderRadius: 6,
+                  padding: 12,
+                }}
+              >
+                {importResult.errors.map((e, index) => (
+                  <div key={index} style={{ fontSize: 12, lineHeight: '20px' }}>
+                    第 {e.row} 行：{e.message}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
 
       {/* 新增/编辑弹窗 */}
       <Modal
@@ -384,8 +696,13 @@ const UserPage = () => {
             </Col>
             {!editRecord && (
               <Col span={12}>
-                <Form.Item name="password" label="密码" rules={[{ required: true, message: '请输入密码' }, { min: 6, message: '密码至少6位' }]}>
-                  <Input.Password placeholder="请输入密码" />
+                <Form.Item
+                  name="password"
+                  label="初始密码"
+                  extra="至少 8 位且同时含字母和数字；该账号首次登录会被要求改密"
+                  rules={passwordRules}
+                >
+                  <Input.Password placeholder="请输入初始密码" />
                 </Form.Item>
               </Col>
             )}
@@ -460,7 +777,12 @@ const UserPage = () => {
         destroyOnClose
       >
         <Form form={resetForm} layout="vertical" preserve={false}>
-          <Form.Item name="newPassword" label="新密码" rules={[{ required: true, message: '请输入新密码' }, { min: 6, message: '密码至少6位' }]}>
+          <Form.Item
+            name="newPassword"
+            label="新密码"
+            extra="重置后该账号会被踢下线，下次登录需修改密码"
+            rules={passwordRules}
+          >
             <Input.Password placeholder="请输入新密码" />
           </Form.Item>
         </Form>

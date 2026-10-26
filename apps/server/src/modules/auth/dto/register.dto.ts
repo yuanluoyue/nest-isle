@@ -7,6 +7,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsSafePassword } from '../../../common/validator/is-safe-password.decorator';
 
 export class RegisterDto {
   @ApiProperty({ description: '用户名', example: 'alice' })
@@ -18,9 +19,12 @@ export class RegisterDto {
   })
   username: string;
 
-  @ApiProperty({ description: '密码（至少 8 位）', example: 'Passw0rd!' })
+  @ApiProperty({
+    description: '密码（至少 8 位，需同时含字母和数字）',
+    example: 'Passw0rd2026',
+  })
   @IsString()
-  @MinLength(8)
+  @IsSafePassword()
   @MaxLength(64)
   password: string;
 

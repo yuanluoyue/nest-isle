@@ -28,6 +28,7 @@ import {
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/auth';
+import ForcePasswordChange from '../pages/force-password';
 import { useMenuStore } from '../stores/menu';
 import { useSettingsStore } from '../stores/settings';
 import { useNotificationStore } from '../stores/notification';
@@ -269,6 +270,12 @@ const AdminLayout = () => {
       )}
     </div>
   );
+
+  // 强制改密：顶掉整个布局，不给任何绕过入口。
+  // 用 profile 里的标记判断，所以刷新页面、直接输 URL 都拦得住。
+  if (user?.mustChangePassword) {
+    return <ForcePasswordChange />;
+  }
 
   return (
     <Layout style={{ height: '100vh' }}>

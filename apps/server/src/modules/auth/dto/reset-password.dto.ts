@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, Length, MinLength } from 'class-validator';
+import { IsString, IsNotEmpty } from 'class-validator';
+import { IsSafePassword } from '../../../common/validator/is-safe-password.decorator';
 
 export class ResetPasswordDto {
   @ApiProperty({ description: '邮件里的重置 token' })
@@ -7,9 +8,11 @@ export class ResetPasswordDto {
   @IsNotEmpty()
   token: string;
 
-  @ApiProperty({ description: '新密码，至少 8 位', example: 'new-pass-2026' })
+  @ApiProperty({
+    description: '新密码，至少 8 位且需同时含字母和数字',
+    example: 'NewPass2026',
+  })
   @IsString()
-  @MinLength(8)
-  @Length(8, 50)
+  @IsSafePassword()
   password: string;
 }

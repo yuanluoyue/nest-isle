@@ -27,6 +27,11 @@ export const sysUser = pgTable(
     updatedAt: timestamp('updated_at').defaultNow(),
     /** 邮箱验证通过的时间；为空表示未验证 */
     emailVerifiedAt: timestamp('email_verified_at'),
+    /**
+     * 1 = 下次登录必须先改密码。
+     * 管理员重置密码、或在后台新建账号时置 1：初始密码只应该用来登录一次。
+     */
+    mustChangePassword: integer('must_change_password').default(0).notNull(),
     deletedAt: timestamp('deleted_at'),
   },
   (t) => [

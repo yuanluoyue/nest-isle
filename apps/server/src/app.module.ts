@@ -19,6 +19,7 @@ import { QueueModule } from './core/queue/queue.module';
 import { StorageModule } from './core/storage/storage.module';
 import { EmailModule } from './core/email/email.module';
 import { PaymentModule } from './core/payment/payment.module';
+import { AuditModule } from './core/audit/audit.module';
 import { AuthFeatureModule } from './modules/auth/auth.module';
 import { SystemModule } from './modules/system/system.module';
 import { MonitorModule } from './modules/monitor/monitor.module';
@@ -57,6 +58,8 @@ import { SearchModule } from './modules/search/search.module';
     EmailModule,
     // @Global：注入 PAYMENT_PROVIDER（当前 mock，含验签）
     PaymentModule,
+    // @Global：数据变更账本，任何模块的 update 都能直接注入 ChangeLogService
+    AuditModule,
     AuthModule,
     AuthFeatureModule,
     SystemModule,

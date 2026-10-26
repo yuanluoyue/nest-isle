@@ -16,6 +16,8 @@ export interface UserInfo {
   username: string;
   nickname: string | null;
   avatar: string | null;
+  /** 管理员重置密码 / 后台新建账号后为 true，必须先改密 */
+  mustChangePassword?: boolean;
 }
 
 export interface UserProfile {
@@ -28,6 +30,7 @@ export interface UserProfile {
   avatar: string | null;
   deptId: string | null;
   status: number | null;
+  mustChangePassword?: boolean;
 }
 
 export interface ApiResponse<T = unknown> {
@@ -1064,4 +1067,70 @@ export interface QueryPlanParams {
   pageSize?: number;
   keyword?: string;
   status?: number;
+}
+
+// ============ 批量与导入导出 ============
+
+export interface BatchSkip {
+  id: string;
+  label?: string;
+  reason: string;
+}
+
+export interface BatchResult {
+  deleted?: number;
+  updated?: number;
+  skipped: BatchSkip[];
+}
+
+export interface ImportRowError {
+  row: number;
+  message: string;
+}
+
+export interface ImportUsersResult {
+  total: number;
+  created: number;
+  failed: number;
+  errors: ImportRowError[];
+  dryRun: boolean;
+}
+
+// ============ 数据变更审计 ============
+
+export interface DataChangeField {
+  field: string;
+  label?: string;
+  before: unknown;
+  after: unknown;
+}
+
+export interface DataChangeItem {
+  id: string;
+  tableName: string;
+  recordId: string;
+  recordLabel: string | null;
+  action: 'create' | 'update' | 'delete';
+  changes: DataChangeField[] | null;
+  operatorId: string | null;
+  operatorName: string | null;
+  ip: string | null;
+  remark: string | null;
+  createdAt: string;
+}
+
+export interface DataChangeListResult {
+  list: DataChangeItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface QueryDataChangeParams {
+  page?: number;
+  pageSize?: number;
+  tableName?: string;
+  recordId?: string;
+  operatorId?: string;
+  action?: string;
 }

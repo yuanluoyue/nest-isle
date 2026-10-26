@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, Descriptions, Avatar, Tag, Button, Form, Input, Select, Upload, message, Spin, theme } from 'antd';
 import { UserOutlined, EditOutlined, CameraOutlined } from '@ant-design/icons';
-import { getProfile, updateProfile } from '../../api/auth';
+import { getProfile, updateProfile, changePassword } from '../../api/auth';
 import { uploadAvatar } from '../../api/file';
 import { useAuthStore } from '../../stores/auth';
 import type { UserProfile, UpdateProfileParams } from '../../types/api';
@@ -24,6 +24,8 @@ const ProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [form] = Form.useForm();
+  const [pwdForm] = Form.useForm();
+  const [pwdSaving, setPwdSaving] = useState(false);
   const { token: themeToken } = theme.useToken();
   const { setUser } = useAuthStore();
 
@@ -104,6 +106,23 @@ const ProfilePage = () => {
       </div>
     );
   }
+
+  const handleChangePassword = async (values: {
+    oldPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) => {
+    setPwdSaving(true);
+    try {
+      await changePassword(values.oldPassword, values.newPassword);
+      message.success('密码修改成功');
+      pwdForm.resetFields();
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : '修改失败');
+    } finally {
+      setPwdSaving(false);
+    }
+  };
 
   return (
     <div>
@@ -187,6 +206,65 @@ const ProfilePage = () => {
             </Descriptions.Item>
           </Descriptions>
         )}
+      </Card>
+
+      <Card
+        style={{ maxWidth: 800, marginTop: 16 }}
+        title="修改密码"
+        extra={<span style={{ color: themeToken.colorTextTertiary, fontSize: 12 }}>修改后当前登录保持有效</span>}
+      >
+        <Form
+          form={pwdForm}
+          layout="vertical"
+          onFinish={handleChangePassword}
+          style={{ maxWidth: 400 }}
+        >
+          <Form.Item
+            name="oldPassword"
+            label="当前密码"
+            rules={[{ required: true, message: '请输入当前密码' }]}
+          >
+            <Input.Password placeholder="当前密码" autoComplete="current-password" />
+          </Form.Item>
+          <Form.Item
+            name="newPassword"
+            label="新密码"
+            extra="至少 8 位，需同时含字母和数字"
+            rules={[
+              { required: true, message: '请输入新密码' },
+              { min: 8, message: '密码至少 8 位' },
+              {
+                pattern: /^(?=.*[a-zA-Z])(?=.*\d)\S+$/,
+                message: '密码需同时包含字母和数字，且不能有空格',
+              },
+            ]}
+          >
+            <Input.Password placeholder="新密码" autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item
+            name="confirmPassword"
+            label="确认新密码"
+            dependencies={['newPassword']}
+            rules={[
+              { required: true, message: '请再次输入新密码' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('newPassword') === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error('两次输入的密码不一致'));
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="确认新密码" autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item style={{ marginBottom: 0 }}>
+            <Button type="primary" htmlType="submit" loading={pwdSaving}>
+              保存新密码
+            </Button>
+          </Form.Item>
+        </Form>
       </Card>
     </div>
   );

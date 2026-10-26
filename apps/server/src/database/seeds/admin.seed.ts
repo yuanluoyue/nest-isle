@@ -12,6 +12,9 @@ import {
   DEFAULT_MEMBER_ROLE_CODE,
 } from '../../config/app.constants';
 
+/** 种子管理员初始密码。改这里要同步 README 与相关文档。 */
+const DEFAULT_ADMIN_PASSWORD = 'Admin@2026';
+
 export async function seed() {
   const dbConfig = configuration().database;
   const connectionString = `postgresql://${dbConfig.user}:${dbConfig.password}@${dbConfig.host}:${dbConfig.port}/${dbConfig.name}`;
@@ -99,7 +102,9 @@ export async function seed() {
       .insert(schema.sysUser)
       .values({
         username: DEFAULT_ADMIN_USERNAME,
-        password: hashSync('123456', 10),
+        // 初始密码必须符合 password-policy（≥8 位 + 字母数字），
+        // 否则新环境一建库就有个不进策略的账号。上线前务必改掉。
+        password: hashSync(DEFAULT_ADMIN_PASSWORD, 10),
         nickname: '超级管理员',
         gender: 0,
         deptId: dept.id,
@@ -199,6 +204,8 @@ export async function seed() {
     { name: '用户删除', permission: 'system:user:delete', sort: 3 },
     { name: '重置密码', permission: 'system:user:reset-password', sort: 4 },
     { name: '分配角色', permission: 'system:user:assign', sort: 5 },
+    { name: '用户导出', permission: 'system:user:export', sort: 6 },
+    { name: '用户导入', permission: 'system:user:import', sort: 7 },
   ];
 
   for (const btn of userButtons) {
@@ -587,6 +594,33 @@ export async function seed() {
     loginLogMenu = created;
     console.log('Created menu: 登录日志');
   }
+
+  // 数据变更审计菜单。跟操作日志分开放：
+  // 操作日志回答「谁调了哪个接口」，这里回答「哪个字段从什么改成了什么」，
+  // 混在一起会让两边都难查。
+  let dataChangeMenu = await db.query.sysMenu.findFirst({
+    where: eq(schema.sysMenu.name, '数据变更'),
+  });
+  if (!dataChangeMenu) {
+    const [created] = await db
+      .insert(schema.sysMenu)
+      .values({
+        parentId: monitorMenu.id,
+        name: '数据变更',
+        type: 1,
+        path: '/monitor/data-change',
+        component: 'monitor/data-change',
+        permission: 'monitor:data-change:list',
+        icon: 'AuditOutlined',
+        sort: 3,
+        visible: 0,
+        status: 0,
+      })
+      .returning();
+    dataChangeMenu = created;
+    console.log('Created menu: 数据变更');
+  }
+  // 该页面只读，没有增删改按钮权限，所以不需要按钮子菜单
 
   // 定时任务菜单
   let jobMenu = await db.query.sysMenu.findFirst({

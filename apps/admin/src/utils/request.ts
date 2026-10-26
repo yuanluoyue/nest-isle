@@ -29,6 +29,12 @@ request.interceptors.request.use(
 
 request.interceptors.response.use(
   (response: AxiosResponse<ApiResponse>) => {
+    // 文件下载走二进制：这里不能按 { code, data } 解包，
+    // 否则 xlsx 的 ArrayBuffer 会被当成非法响应直接 reject
+    if (response.config.responseType === 'blob') {
+      return response as unknown as ApiResponse;
+    }
+
     const { data } = response;
     if (data.code !== 200) {
       return Promise.reject(new Error(data.message || '请求失败'));

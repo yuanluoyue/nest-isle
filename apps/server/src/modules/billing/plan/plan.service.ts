@@ -10,10 +10,14 @@ import { sysOrder, sysPlan, sysSubscription } from '../../../database/schema';
 import { CreatePlanDto } from './dto/create-plan.dto';
 import { UpdatePlanDto } from './dto/update-plan.dto';
 import { QueryPlanDto } from './dto/query-plan.dto';
+import { ChangeLogService } from '../../../core/audit/change-log.service';
 
 @Injectable()
 export class PlanService {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly changeLog: ChangeLogService,
+  ) {}
 
   private get db() {
     return this.databaseService.db;
@@ -169,6 +173,27 @@ export class PlanService {
       .set(updateData)
       .where(eq(sysPlan.id, id))
       .returning();
+
+    // 改价、改额度都属于「事后要能说清是谁改的」的变更
+    await this.changeLog.record({
+      tableName: 'sys_plan',
+      recordId: id,
+      recordLabel: updated.name,
+      action: 'update',
+      before: current,
+      after: updated,
+      fields: [
+        { key: 'name', label: '名称' },
+        { key: 'description', label: '描述' },
+        { key: 'priceMonthly', label: '月付价(分)' },
+        { key: 'priceYearly', label: '年付价(分)' },
+        { key: 'creditsPerCycle', label: '周期额度' },
+        { key: 'maxMembers', label: '最大成员数' },
+        { key: 'features', label: '功能点' },
+        { key: 'sort', label: '排序' },
+        { key: 'status', label: '状态' },
+      ],
+    });
 
     return { ...updated, activeSubscriptions: current.activeSubscriptions };
   }

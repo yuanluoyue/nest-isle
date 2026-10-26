@@ -1,4 +1,8 @@
-import { redactSensitive, redactAndStringify, AUDIT_MAX_LENGTH } from './redact';
+import {
+  redactSensitive,
+  redactAndStringify,
+  AUDIT_MAX_LENGTH,
+} from './redact';
 
 describe('redactSensitive', () => {
   it('替换密码与密钥类字段', () => {
@@ -38,7 +42,10 @@ describe('redactSensitive', () => {
 
   it('保留 Date，不把它拍成空对象', () => {
     const date = new Date('2026-01-01T00:00:00Z');
-    const result = redactSensitive({ createdAt: date }) as Record<string, unknown>;
+    const result = redactSensitive({ createdAt: date }) as Record<
+      string,
+      unknown
+    >;
     expect(result.createdAt).toBe(date);
   });
 
