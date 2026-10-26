@@ -4,6 +4,7 @@ import { api, type User } from '@/lib/api';
 import { PLANS } from '@/lib/config';
 import { useAuthStore } from '@/stores/auth';
 import { Badge, Card } from '@/components/ui/Primitives';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 
 const ONBOARDING = [
   { key: 'account', title: '创建账号', body: '已完成，双 Token 会话已生效。', done: true },
@@ -37,13 +38,18 @@ export function DashboardPage() {
   const plan = PLANS[0];
   const doneCount = ONBOARDING.filter((item) => item.done).length;
 
+  // 有缓存用户时首帧就有内容，不闪骨架；冷启动才走骨架屏
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">欢迎回来</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-            {loading ? '加载中…' : (user?.nickname || user?.username || '朋友')}
+            {user?.nickname || user?.username || '朋友'}
           </h1>
         </div>
         <Badge tone="muted">账号 ID {user?.id?.slice(0, 8) ?? '—'}</Badge>

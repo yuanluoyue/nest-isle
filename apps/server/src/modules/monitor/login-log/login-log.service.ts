@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { eq, and, ilike, desc, SQL } from 'drizzle-orm';
+import { eq, and, ilike, desc, SQL, count } from 'drizzle-orm';
 import { sysLoginLog } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { QueryLoginLogDto } from './dto/query-login-log.dto';
@@ -64,12 +64,12 @@ export class LoginLogService {
         offset,
         orderBy: desc(sysLoginLog.createdAt),
       }),
-      this.db.select({ id: sysLoginLog.id }).from(sysLoginLog).where(where),
+      this.db.select({ total: count() }).from(sysLoginLog).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

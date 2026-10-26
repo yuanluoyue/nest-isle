@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, ilike, desc, SQL } from 'drizzle-orm';
+import { eq, and, ilike, desc, SQL, count } from 'drizzle-orm';
 import { sysAiProvider } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateProviderDto } from './dto/create-provider.dto';
@@ -34,12 +34,12 @@ export class ProviderService {
         offset,
         orderBy: desc(sysAiProvider.id),
       }),
-      this.db.select({ id: sysAiProvider.id }).from(sysAiProvider).where(where),
+      this.db.select({ total: count() }).from(sysAiProvider).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

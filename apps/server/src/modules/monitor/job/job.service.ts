@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { eq, and, isNull, ilike, desc, SQL } from 'drizzle-orm';
+import { eq, and, isNull, ilike, desc, SQL, count } from 'drizzle-orm';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { sysJob, sysJobLog } from '../../../database/schema';
@@ -71,10 +71,10 @@ export class JobService {
         offset,
         orderBy: desc(sysJob.createdAt),
       }),
-      this.db.select({ id: sysJob.id }).from(sysJob).where(where),
+      this.db.select({ total: count() }).from(sysJob).where(where),
     ]);
 
-    return { list, total: countResult.length, page, pageSize };
+    return { list, total: Number(countResult[0]?.total ?? 0), page, pageSize };
   }
 
   async findOne(id: string) {
@@ -202,10 +202,10 @@ export class JobService {
         offset,
         orderBy: desc(sysJobLog.createdAt),
       }),
-      this.db.select({ id: sysJobLog.id }).from(sysJobLog).where(where),
+      this.db.select({ total: count() }).from(sysJobLog).where(where),
     ]);
 
-    return { list, total: countResult.length, page, pageSize };
+    return { list, total: Number(countResult[0]?.total ?? 0), page, pageSize };
   }
 
   // ============ 私有方法 ============

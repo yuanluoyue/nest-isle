@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, ilike, desc, SQL } from 'drizzle-orm';
+import { eq, and, ilike, desc, SQL, count } from 'drizzle-orm';
 import { sysAiPrompt } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreatePromptDto } from './dto/create-prompt.dto';
@@ -33,12 +33,12 @@ export class PromptService {
         offset,
         orderBy: desc(sysAiPrompt.id),
       }),
-      this.db.select({ id: sysAiPrompt.id }).from(sysAiPrompt).where(where),
+      this.db.select({ total: count() }).from(sysAiPrompt).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

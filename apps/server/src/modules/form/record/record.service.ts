@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, SQL } from 'drizzle-orm';
+import { eq, and, SQL, count } from 'drizzle-orm';
 import { sysFormRecord } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateRecordDto } from './dto/create-record.dto';
@@ -35,12 +35,12 @@ export class RecordService {
           createdAt: true,
         },
       }),
-      this.db.select({ id: sysFormRecord.id }).from(sysFormRecord).where(where),
+      this.db.select({ total: count() }).from(sysFormRecord).where(where),
     ]);
 
     return {
       list: records,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

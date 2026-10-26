@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq, and, ilike, desc, SQL } from 'drizzle-orm';
+import { eq, and, ilike, desc, SQL, count } from 'drizzle-orm';
 import { sysOperateLog } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { QueryOperateLogDto } from './dto/query-operate-log.dto';
@@ -31,12 +31,12 @@ export class OperateLogService {
         offset,
         orderBy: desc(sysOperateLog.createdAt),
       }),
-      this.db.select({ id: sysOperateLog.id }).from(sysOperateLog).where(where),
+      this.db.select({ total: count() }).from(sysOperateLog).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

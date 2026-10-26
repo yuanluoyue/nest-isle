@@ -1,14 +1,36 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MarketingLayout } from '@/layouts/MarketingLayout';
 import { AppLayout, RequireAuth } from '@/layouts/AppLayout';
 import { Landing } from '@/pages/Landing';
-import { Pricing } from '@/pages/Pricing';
-import { LoginPage } from '@/pages/Login';
-import { RegisterPage } from '@/pages/Register';
-import { DashboardPage } from '@/pages/Dashboard';
-import { SettingsPage } from '@/pages/Settings';
 import { NotFoundPage } from '@/pages/NotFound';
+import { PageSkeleton } from '@/components/ui/Skeleton';
+
+/**
+ * 代码分割策略：首屏关键路径不 lazy。
+ * Landing 是访客第一眼看到的页面，对它做 lazy 只会多一次请求往返；
+ * 真正该拆出去的是登录/控制台这些「多数访客不会进入」的页面。
+ */
+const Pricing = lazy(() =>
+  import('@/pages/Pricing').then((m) => ({ default: m.Pricing })),
+);
+const LoginPage = lazy(() =>
+  import('@/pages/Login').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('@/pages/Register').then((m) => ({ default: m.RegisterPage })),
+);
+const DashboardPage = lazy(() =>
+  import('@/pages/Dashboard').then((m) => ({ default: m.DashboardPage })),
+);
+const SettingsPage = lazy(() =>
+  import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })),
+);
+
+/** 独立页面（不在任何 layout 内）的加载兜底 */
+function Shell({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>;
+}
 
 /** 路由切换回到顶部；带 hash 时滚到锚点（SPA 不会自动处理） */
 function ScrollManager() {
@@ -35,11 +57,32 @@ export default function App() {
       <Routes>
         <Route element={<MarketingLayout />}>
           <Route index element={<Landing />} />
-          <Route path="pricing" element={<Pricing />} />
+          <Route
+            path="pricing"
+            element={
+              <Shell>
+                <Pricing />
+              </Shell>
+            }
+          />
         </Route>
 
-        <Route path="login" element={<LoginPage />} />
-        <Route path="register" element={<RegisterPage />} />
+        <Route
+          path="login"
+          element={
+            <Shell>
+              <LoginPage />
+            </Shell>
+          }
+        />
+        <Route
+          path="register"
+          element={
+            <Shell>
+              <RegisterPage />
+            </Shell>
+          }
+        />
 
         <Route
           element={

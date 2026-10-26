@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, isNull, ilike, desc, SQL } from 'drizzle-orm';
+import { eq, and, isNull, ilike, desc, SQL, count } from 'drizzle-orm';
 import { sysConfig } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CacheService } from '../../../core/cache/cache.service';
@@ -40,12 +40,12 @@ export class ConfigService {
         offset,
         orderBy: desc(sysConfig.createdAt),
       }),
-      this.db.select({ id: sysConfig.id }).from(sysConfig).where(where),
+      this.db.select({ total: count() }).from(sysConfig).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

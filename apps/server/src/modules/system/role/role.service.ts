@@ -4,7 +4,7 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
-import { eq, and, isNull, ilike, SQL } from 'drizzle-orm';
+import { eq, and, isNull, ilike, SQL, count } from 'drizzle-orm';
 import { sysRole, sysRoleMenu, sysMenu } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateRoleDto } from './dto/create-role.dto';
@@ -46,12 +46,12 @@ export class RoleService {
           updatedAt: true,
         },
       }),
-      this.db.select({ id: sysRole.id }).from(sysRole).where(where),
+      this.db.select({ total: count() }).from(sysRole).where(where),
     ]);
 
     return {
       list: roles,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

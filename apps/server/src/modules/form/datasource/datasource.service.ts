@@ -4,7 +4,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { eq, and, ilike, SQL } from 'drizzle-orm';
+import { eq, and, ilike, SQL, count } from 'drizzle-orm';
 import {
   sysFormDatasource,
   sysDictType,
@@ -221,14 +221,14 @@ export class DatasourceService {
         offset,
       }),
       this.db
-        .select({ id: sysFormDatasource.id })
+        .select({ total: count() })
         .from(sysFormDatasource)
         .where(where),
     ]);
 
     return {
       list: datasources,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

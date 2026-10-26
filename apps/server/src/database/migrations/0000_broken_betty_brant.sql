@@ -1,6 +1,6 @@
 CREATE TABLE "sys_user" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"username" varchar(50),
+	"username" varchar(50) NOT NULL,
 	"password" varchar(200),
 	"nickname" varchar(50),
 	"email" varchar(100),
@@ -53,18 +53,6 @@ CREATE TABLE "sys_dept" (
 	"phone" varchar(20),
 	"email" varchar(100),
 	"status" integer DEFAULT 0,
-	"created_at" timestamp DEFAULT now(),
-	"updated_at" timestamp DEFAULT now(),
-	"deleted_at" timestamp
-);
---> statement-breakpoint
-CREATE TABLE "sys_post" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"name" varchar(50),
-	"code" varchar(50),
-	"sort" integer DEFAULT 0,
-	"status" integer DEFAULT 0,
-	"remark" varchar(500),
 	"created_at" timestamp DEFAULT now(),
 	"updated_at" timestamp DEFAULT now(),
 	"deleted_at" timestamp
@@ -318,3 +306,80 @@ CREATE TABLE "sys_form_version" (
 	"created_by" uuid,
 	"created_at" timestamp DEFAULT now()
 );
+--> statement-breakpoint
+CREATE TABLE "sys_notification" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"type" varchar(50),
+	"title" varchar(200),
+	"content" text,
+	"link" varchar(500),
+	"payload" jsonb,
+	"priority" integer DEFAULT 0,
+	"created_by" uuid,
+	"created_at" timestamp DEFAULT now()
+);
+--> statement-breakpoint
+CREATE TABLE "sys_notification_receiver" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"notification_id" uuid,
+	"receiver_id" uuid,
+	"status" varchar(20) DEFAULT 'unread',
+	"read_at" timestamp,
+	"created_at" timestamp DEFAULT now()
+);
+--> statement-breakpoint
+CREATE TABLE "sys_search_history" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid,
+	"keyword" varchar(200),
+	"created_at" timestamp DEFAULT now()
+);
+--> statement-breakpoint
+ALTER TABLE "sys_search_history" ADD CONSTRAINT "sys_search_history_user_id_sys_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."sys_user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_user_username" ON "sys_user" USING btree ("username") WHERE "sys_user"."deleted_at" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_user_email" ON "sys_user" USING btree ("email") WHERE "sys_user"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "idx_sys_user_status_deleted" ON "sys_user" USING btree ("status","deleted_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_user_created_at" ON "sys_user" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_user_dept_id" ON "sys_user" USING btree ("dept_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_role_code" ON "sys_role" USING btree ("code") WHERE "sys_role"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "idx_sys_role_status_deleted" ON "sys_role" USING btree ("status","deleted_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_menu_parent_id" ON "sys_menu" USING btree ("parent_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_menu_visible" ON "sys_menu" USING btree ("status","type","visible");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_dict_type_code" ON "sys_dict_type" USING btree ("code") WHERE "sys_dict_type"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "idx_sys_dict_item_type_id" ON "sys_dict_item" USING btree ("dict_type_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_config_key" ON "sys_config" USING btree ("key") WHERE "sys_config"."deleted_at" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_user_role" ON "sys_user_role" USING btree ("user_id","role_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_user_role_role_id" ON "sys_user_role" USING btree ("role_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_role_menu" ON "sys_role_menu" USING btree ("role_id","menu_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_role_menu_menu_id" ON "sys_role_menu" USING btree ("menu_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_login_log_created_at" ON "sys_login_log" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_login_log_username" ON "sys_login_log" USING btree ("username");--> statement-breakpoint
+CREATE INDEX "idx_sys_operate_log_created_at" ON "sys_operate_log" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_operate_log_user_id" ON "sys_operate_log" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_job_status_deleted" ON "sys_job" USING btree ("status","deleted_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_job_log_job_id" ON "sys_job_log" USING btree ("job_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_job_log_created_at" ON "sys_job_log" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_file_created_at" ON "sys_file" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_file_created_by" ON "sys_file" USING btree ("created_by");--> statement-breakpoint
+CREATE INDEX "idx_sys_notice_status_published" ON "sys_notice" USING btree ("status","published_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_notice_created_at" ON "sys_notice" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_session_user_id" ON "sys_session" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_session_last_active_at" ON "sys_session" USING btree ("last_active_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_ai_provider_enabled_priority" ON "sys_ai_provider" USING btree ("enabled","priority");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_ai_model_provider_name" ON "sys_ai_model" USING btree ("provider_id","name");--> statement-breakpoint
+CREATE INDEX "idx_sys_ai_model_provider_id" ON "sys_ai_model" USING btree ("provider_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_ai_log_created_at" ON "sys_ai_log" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_ai_log_provider_id" ON "sys_ai_log" USING btree ("provider_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_ai_log_model_id" ON "sys_ai_log" USING btree ("model_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_ai_log_user_id" ON "sys_ai_log" USING btree ("user_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_form_code" ON "sys_form" USING btree ("code") WHERE "sys_form"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "idx_sys_form_status_deleted" ON "sys_form" USING btree ("status","deleted_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_form_datasource_code" ON "sys_form_datasource" USING btree ("code");--> statement-breakpoint
+CREATE INDEX "idx_sys_form_record_form_id" ON "sys_form_record" USING btree ("form_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_form_record_created_at" ON "sys_form_record" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "idx_sys_form_version_form_id" ON "sys_form_version" USING btree ("form_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_form_version" ON "sys_form_version" USING btree ("form_id","version");--> statement-breakpoint
+CREATE INDEX "idx_sys_notification_created_at" ON "sys_notification" USING btree ("created_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_notification_receiver" ON "sys_notification_receiver" USING btree ("notification_id","receiver_id");--> statement-breakpoint
+CREATE INDEX "idx_sys_notification_receiver_status" ON "sys_notification_receiver" USING btree ("receiver_id","status");--> statement-breakpoint
+CREATE INDEX "idx_sys_search_history_user_created" ON "sys_search_history" USING btree ("user_id","created_at");

@@ -3,7 +3,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { eq, and, isNull, ilike, asc, SQL } from 'drizzle-orm';
+import { eq, and, isNull, ilike, asc, SQL, count } from 'drizzle-orm';
 import { sysDictType, sysDictItem } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateDictTypeDto } from './dto/create-dict-type.dto';
@@ -41,12 +41,12 @@ export class DictService {
         offset,
         orderBy: asc(sysDictType.createdAt),
       }),
-      this.db.select({ id: sysDictType.id }).from(sysDictType).where(where),
+      this.db.select({ total: count() }).from(sysDictType).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

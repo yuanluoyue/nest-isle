@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, SQL, desc } from 'drizzle-orm';
+import { eq, and, SQL, desc, count } from 'drizzle-orm';
 import { sysFormVersion } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { QueryVersionDto } from './dto/query-version.dto';
@@ -39,14 +39,14 @@ export class VersionService {
         orderBy: [desc(sysFormVersion.version)],
       }),
       this.db
-        .select({ id: sysFormVersion.id })
+        .select({ total: count() })
         .from(sysFormVersion)
         .where(where),
     ]);
 
     return {
       list: versions,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

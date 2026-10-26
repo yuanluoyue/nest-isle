@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq, and, desc, SQL } from 'drizzle-orm';
+import { eq, and, desc, SQL, count } from 'drizzle-orm';
 import { sysAiLog } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { QueryLogDto } from './dto/query-log.dto';
@@ -34,12 +34,12 @@ export class LogService {
           model: true,
         },
       }),
-      this.db.select({ id: sysAiLog.id }).from(sysAiLog).where(where),
+      this.db.select({ total: count() }).from(sysAiLog).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

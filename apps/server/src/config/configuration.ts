@@ -108,6 +108,13 @@ export default () => {
       name: str('DB_NAME', DB_NAME),
       user: str('DB_USER', 'postgres'),
       password: str('DB_PASSWORD', 'postgres'),
+      // 连接池：postgres.js 默认 max=10 且没有空闲/建连超时。
+      // 多副本部署时每个副本各占 max 条连接，副本一多就容易打满 PG 的
+      // max_connections，所以这里全部显式化并允许用环境变量按实例调。
+      poolMax: int('DB_POOL_MAX', 10),
+      idleTimeout: int('DB_POOL_IDLE_TIMEOUT', 20),
+      connectTimeout: int('DB_POOL_CONNECT_TIMEOUT', 10),
+      maxLifetime: int('DB_POOL_MAX_LIFETIME', 1800),
     },
     jwt: {
       secret: required('JWT_SECRET', 'dev-only-insecure-secret-change-me'),

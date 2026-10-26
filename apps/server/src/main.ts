@@ -12,6 +12,7 @@ import {
 } from '@nestjs/platform-fastify';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import fastifyMultipart from '@fastify/multipart';
+import fastifyCompress from '@fastify/compress';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
 import { TransformInterceptor } from './common/interceptor/transform.interceptor';
@@ -51,6 +52,14 @@ async function bootstrap() {
 
   await app.register(fastifyMultipart, {
     limits: { fileSize: 10 * 1024 * 1024 },
+  });
+
+  // 响应压缩。列表接口的 JSON 动辄几百 KB，gzip 后通常能省 70% 以上。
+  // threshold 1KB：小响应压了反而更大；SSE（AI 流式输出）由插件自动跳过，
+  // 压缩需要缓冲整个 body，会直接破坏流式语义。
+  await app.register(fastifyCompress, {
+    global: true,
+    threshold: 1024,
   });
 
   app.enableCors({

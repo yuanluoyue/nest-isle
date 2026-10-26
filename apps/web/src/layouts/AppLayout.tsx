@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BRAND, PLANS } from '@/lib/config';
 import { useAuthStore } from '@/stores/auth';
 import { api } from '@/lib/api';
+import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { Logo } from '@/components/SiteChrome';
 
 const tabs = [
@@ -68,7 +70,9 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-6 py-10">
-        <Outlet />
+        <Suspense fallback={<DashboardSkeleton />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-6 pb-10 text-xs text-slate-600">

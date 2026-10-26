@@ -18,6 +18,10 @@ export class DatabaseService implements OnModuleInit {
       database: configService.getOrThrow<string>('database.name'),
       username: configService.getOrThrow<string>('database.user'),
       password: configService.getOrThrow<string>('database.password'),
+      max: configService.get<number>('database.poolMax', 10),
+      idle_timeout: configService.get<number>('database.idleTimeout', 20),
+      connect_timeout: configService.get<number>('database.connectTimeout', 10),
+      max_lifetime: configService.get<number>('database.maxLifetime', 1800),
     });
     this.db = drizzle(this.client, { schema });
   }

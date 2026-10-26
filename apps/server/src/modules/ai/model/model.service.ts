@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, desc, SQL } from 'drizzle-orm';
+import { eq, and, desc, SQL, count } from 'drizzle-orm';
 import { sysAiModel } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateModelDto } from './dto/create-model.dto';
@@ -35,12 +35,12 @@ export class ModelService {
           provider: true,
         },
       }),
-      this.db.select({ id: sysAiModel.id }).from(sysAiModel).where(where),
+      this.db.select({ total: count() }).from(sysAiModel).where(where),
     ]);
 
     return {
       list,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

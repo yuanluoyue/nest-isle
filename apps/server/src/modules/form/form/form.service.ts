@@ -3,7 +3,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { eq, and, isNull, ilike, SQL } from 'drizzle-orm';
+import { eq, and, isNull, ilike, SQL, count } from 'drizzle-orm';
 import { sysForm, sysFormVersion } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateFormDto } from './dto/create-form.dto';
@@ -45,12 +45,12 @@ export class FormService {
           updatedAt: true,
         },
       }),
-      this.db.select({ id: sysForm.id }).from(sysForm).where(where),
+      this.db.select({ total: count() }).from(sysForm).where(where),
     ]);
 
     return {
       list: forms,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

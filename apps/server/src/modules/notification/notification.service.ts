@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, desc, SQL, sql } from 'drizzle-orm';
+import { eq, and, desc, SQL, sql, count } from 'drizzle-orm';
 import {
   sysNotification,
   sysNotificationReceiver,
@@ -49,7 +49,7 @@ export class NotificationService {
         with: { notification: true },
       }),
       this.db
-        .select({ count: sql<number>`count(*)` })
+        .select({ total: count() })
         .from(sysNotificationReceiver)
         .leftJoin(
           sysNotification,
@@ -60,7 +60,7 @@ export class NotificationService {
 
     return {
       list,
-      total: Number(countResult[0]?.count ?? 0),
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

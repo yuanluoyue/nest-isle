@@ -149,9 +149,12 @@ export const sysNotificationReceiverRelations = relations(
   }),
 );
 
-export const sysSearchHistoryRelations = relations(sysSearchHistory, ({ one }) => ({
-  user: one(sysUser, {
-    fields: [sysSearchHistory.userId],
-    references: [sysUser.id],
+export const sysSearchHistoryRelations = relations(
+  sysSearchHistory,
+  ({ one }) => ({
+    user: one(sysUser, {
+      fields: [sysSearchHistory.userId],
+      references: [sysUser.id],
+    }),
   }),
-}));
+);

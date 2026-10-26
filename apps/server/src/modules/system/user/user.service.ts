@@ -5,7 +5,7 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { eq, and, isNull, ilike, inArray } from 'drizzle-orm';
+import { eq, and, isNull, ilike, inArray, count } from 'drizzle-orm';
 import { sysUser, sysUserRole, sysRole } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { EventService } from '../../../core/event/event.service';
@@ -65,7 +65,7 @@ export class UserService {
           updatedAt: true,
         },
       }),
-      this.db.select({ id: sysUser.id }).from(sysUser).where(where),
+      this.db.select({ total: count() }).from(sysUser).where(where),
     ]);
 
     // 查询每个用户的角色
@@ -90,7 +90,7 @@ export class UserService {
 
     return {
       list: usersWithRoles,
-      total: countResult.length,
+      total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize,
     };

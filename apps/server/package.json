@@ -25,6 +25,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@fastify/compress": "^9.2.2",
     "@fastify/helmet": "^13.2.0",
     "@fastify/multipart": "^10.0.0",
     "@fastify/static": "^9.1.3",

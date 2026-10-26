@@ -123,6 +123,14 @@ OBSERVABILITY=none | stdout | otel
 | 表单引擎 | 可视化设计器、数据源（字典/静态/API）、记录与版本 |
 | 站内信 | WebSocket 实时推送（nginx 已配 upgrade 透传） |
 
+## 数据与性能
+
+- **索引**：初始迁移内置 47 个索引。`sys_user.username` / `email` 用**部分唯一索引**（`WHERE deleted_at IS NULL`），既挡住并发重复注册，又保留软删除后复用用户名/邮箱的能力。
+- **分页**：总数走 SQL `count()`，不把结果集拉回 Node 再数长度。
+- **压缩**：`@fastify/compress` 对 ≥1 KB 的响应走 gzip；SSE（AI 流式输出）自动跳过，避免缓冲破坏流式语义。
+- **连接池**：`DB_POOL_MAX` / `DB_POOL_IDLE_TIMEOUT` / `DB_POOL_CONNECT_TIMEOUT` / `DB_POOL_MAX_LIFETIME` 可调，多副本按 `副本数 × DB_POOL_MAX < PG max_connections` 规划。
+- **前端**：首屏只加载 Landing；定价、登录、注册、控制台按路由懒加载；路由切换用骨架屏而不是转圈，避免布局抖动。
+
 ## 安全基线
 
 限流（全局 200/min，登录注册 10/min）· helmet · CORS 白名单 · 验证码存 Redis（多副本可用）·
@@ -134,7 +142,8 @@ API 数据源 SSRF 防护（域名白名单 + 内网拦截 + 5s 超时）· 敏�
 - 没有支付与额度：见路线图 Phase 1 / 2
 - 没有邮件通道：注册后不发验证邮件，找回密码未实现（Phase 0）
 - 没有 i18n：文案目前是中文
-- 列表分页用 `countResult.length` 统计总数（会全表扫描），大表前需要换成 `count()` —— 这是下一步要还的技术债
+- 营销页主包 ~257 kB（gzip 87 kB），大头是 Landing 自身的 JSX，下一步可做预渲染或内容分块
+- 没有数据权限（按部门过滤）：`sys_dept` 表与用户 `deptId` 还在，但缺 `@DataScope` 等价物
 
 ## License
 
