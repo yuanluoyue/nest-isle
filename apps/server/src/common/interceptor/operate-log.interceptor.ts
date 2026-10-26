@@ -14,6 +14,7 @@ import {
 import { DatabaseService } from '../../database/database.service';
 import { sysOperateLog } from '../../database/schema';
 import { LoggerService } from '../../core/observability/logger/logger.service';
+import { redactAndStringify } from '../security/redact';
 
 @Injectable()
 export class OperateLogInterceptor implements NestInterceptor {
@@ -42,7 +43,9 @@ export class OperateLogInterceptor implements NestInterceptor {
     const method = request.method ?? '';
     const url = request.url ?? '';
     const ip = request.ip ?? '';
-    const body = request.body ? JSON.stringify(request.body) : null;
+    // 审计表是长期存档，必须脱敏 + 截断：新增用户时 body 里有明文密码，
+    // 配置 AI 供应商时 body 里有 API Key，原样入库等于把密钥写进历史。
+    const body = redactAndStringify(request.body);
 
     return next.handle().pipe(
       tap({
@@ -56,7 +59,7 @@ export class OperateLogInterceptor implements NestInterceptor {
             ip,
             status: 0,
             request: body,
-            response: response ? JSON.stringify(response) : null,
+            response: redactAndStringify(response),
           });
         },
         error: (err: unknown) => {
@@ -69,8 +72,7 @@ export class OperateLogInterceptor implements NestInterceptor {
             ip,
             status: 1,
             request: body,
-            response:
-              err instanceof Error ? err.message : 'Internal Server Error',
+            response: err instanceof Error ? err.message : 'Internal Server Error',
           });
         },
       }),

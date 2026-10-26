@@ -2,34 +2,7 @@ import { Injectable, Scope, Inject } from '@nestjs/common';
 import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { Logger } from 'winston';
 import { getContext, type RequestContext } from '../context/async-context';
-
-const SENSITIVE_KEYS = [
-  'password',
-  'token',
-  'accesstoken',
-  'refreshtoken',
-  'apikey',
-  'secret',
-  'authorization',
-  'cookie',
-];
-
-function maskSensitive(data: unknown): unknown {
-  if (!data || typeof data !== 'object') return data;
-  if (Array.isArray(data)) return data.map(maskSensitive);
-
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
-    if (SENSITIVE_KEYS.some((sk) => key.toLowerCase().includes(sk))) {
-      result[key] = '***';
-    } else if (typeof value === 'object' && value !== null) {
-      result[key] = maskSensitive(value);
-    } else {
-      result[key] = value;
-    }
-  }
-  return result;
-}
+import { redactSensitive as maskSensitive } from '../../../common/security/redact';
 
 export interface LogEntry {
   module?: string;
