@@ -96,6 +96,25 @@ OBSERVABILITY=none | stdout | otel
 
 实现是 `MetricsPort` / `TracerPort` 两个端口 + 可替换 provider，换 DataDog 之类的实现不用改业务代码。详见 [docs/observability.md](docs/observability.md)。
 
+## 组织与多租户
+
+默认是**单组织**：一个部署服务一个组织，数据全库共享，不做租户隔离。这是绝大部分小项目的正确形态。
+
+```bash
+TENANT_MODE=single   # 默认
+TENANT_MODE=multi    # 预留，打开会拒绝启动（业务表还没有 tenant_id）
+```
+
+组织信息（名称、Logo、品牌色、联系人）在后台「系统管理 → 组织信息」维护，
+用来给不同客户做白标交付，不用改代码重打包。
+
+`sys_tenant` 表在单组织模式下恒定只有一行。它现在承担的是部署级白标配置，
+将来切多组织时则是所有 `tenant_id` 外键的落点。
+完整的三阶段升级路径见 [docs/multi-tenant.md](docs/multi-tenant.md)。
+
+> `multi` 拒绝启动是故意的：业务表没有 `tenant_id` 时放行，等于所有组织共享一份数据，
+> 表面正常、实际越权。宁可部署阶段就失败。
+
 ## 健康检查
 
 | 端点 | 用途 |

@@ -20,6 +20,7 @@ import { StorageModule } from './core/storage/storage.module';
 import { EmailModule } from './core/email/email.module';
 import { PaymentModule } from './core/payment/payment.module';
 import { AuditModule } from './core/audit/audit.module';
+import { TenantModule } from './core/tenant/tenant.module';
 import { AuthFeatureModule } from './modules/auth/auth.module';
 import { SystemModule } from './modules/system/system.module';
 import { MonitorModule } from './modules/monitor/monitor.module';
@@ -60,6 +61,8 @@ import { SearchModule } from './modules/search/search.module';
     PaymentModule,
     // @Global：数据变更账本，任何模块的 update 都能直接注入 ChangeLogService
     AuditModule,
+    // @Global：组织上下文。单组织模式下只有一行数据，用于白标名称/Logo
+    TenantModule,
     AuthModule,
     AuthFeatureModule,
     SystemModule,

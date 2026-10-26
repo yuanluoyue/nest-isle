@@ -6,6 +6,7 @@ import { DeptModule } from './dept/dept.module';
 import { DictModule } from './dict/dict.module';
 import { ConfigFeatureModule } from './config/config.module';
 import { NoticeModule } from './notice/notice.module';
+import { TenantFeatureModule } from './tenant/tenant.module';
 
 /**
  * 组织架构：dept 已补齐 CRUD（数据权限依赖部门树）。
@@ -21,6 +22,7 @@ import { NoticeModule } from './notice/notice.module';
     DictModule,
     ConfigFeatureModule,
     NoticeModule,
+    TenantFeatureModule,
   ],
 })
 export class SystemModule {}

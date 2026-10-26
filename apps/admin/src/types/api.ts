@@ -1134,3 +1134,27 @@ export interface QueryDataChangeParams {
   operatorId?: string;
   action?: string;
 }
+
+/** 组织信息（单组织模式下就是当前部署的白标信息） */
+export interface TenantProfile {
+  id: string | null;
+  code: string;
+  name: string;
+  logo: string | null;
+  brandColor: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  remark: string | null;
+  mode: 'single' | 'multi';
+}
+
+export interface UpdateTenantParams {
+  name?: string;
+  logo?: string;
+  brandColor?: string;
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  remark?: string;
+}

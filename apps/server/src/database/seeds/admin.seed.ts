@@ -526,6 +526,53 @@ export async function seed() {
     }
   }
 
+  // 组织信息菜单（白标：系统名称、Logo、品牌色）
+  let tenantMenu = await db.query.sysMenu.findFirst({
+    where: eq(schema.sysMenu.name, '组织信息'),
+  });
+  if (!tenantMenu) {
+    const [created] = await db
+      .insert(schema.sysMenu)
+      .values({
+        parentId: systemMenu.id,
+        name: '组织信息',
+        type: 1,
+        path: '/system/tenant',
+        component: 'system/tenant',
+        permission: 'system:tenant:list',
+        icon: 'BankOutlined',
+        sort: 8,
+        visible: 0,
+        status: 0,
+      })
+      .returning();
+    tenantMenu = created;
+    console.log('Created menu: 组织信息');
+  }
+
+  // 组织信息按钮权限
+  const tenantButtons = [
+    { name: '组织编辑', permission: 'system:tenant:update', sort: 1 },
+  ];
+
+  for (const btn of tenantButtons) {
+    const existing = await db.query.sysMenu.findFirst({
+      where: eq(schema.sysMenu.permission, btn.permission),
+    });
+    if (!existing) {
+      await db.insert(schema.sysMenu).values({
+        parentId: tenantMenu.id,
+        name: btn.name,
+        type: 2,
+        permission: btn.permission,
+        sort: btn.sort,
+        visible: 0,
+        status: 0,
+      });
+      console.log(`Created button: ${btn.name}`);
+    }
+  }
+
   // 系统监控目录
   let monitorMenu = await db.query.sysMenu.findFirst({
     where: eq(schema.sysMenu.name, '系统监控'),
@@ -1253,6 +1300,20 @@ Schema 格式要求：
       await db.insert(schema.sysAiPrompt).values(p);
       console.log(`Created ai prompt: ${p.code}`);
     }
+  }
+
+  // ============ 组织（单组织模式下固定只有一行） ============
+  // 用固定幂等查询而不是 upsert：老库已经有这一行时不能覆盖后台改过的名称/Logo。
+  const tenantConfig = configuration().tenant;
+  const existingTenant = await db.query.sysTenant.findFirst({
+    where: eq(schema.sysTenant.code, tenantConfig.code),
+  });
+  if (!existingTenant) {
+    await db.insert(schema.sysTenant).values({
+      code: tenantConfig.code,
+      name: tenantConfig.name,
+    });
+    console.log(`Created tenant: ${tenantConfig.code}`);
   }
 
   // 给 admin 角色分配菜单权限（在所有菜单创建之后）

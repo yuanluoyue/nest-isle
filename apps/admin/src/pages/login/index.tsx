@@ -9,6 +9,7 @@ import {
   getRememberedUsername,
   clearRememberedUsername,
 } from '../../stores/auth';
+import { useTenantStore, getBrandName } from '../../stores/tenant';
 
 const LoginPage = () => {
   const [form] = Form.useForm();
@@ -17,6 +18,13 @@ const LoginPage = () => {
   const [captchaId, setCaptchaId] = useState('');
   const navigate = useNavigate();
   const { setTokens, setUser, accessToken } = useAuthStore();
+
+  // 登录页未登录也要显示正确的品牌名（公开接口，失败静默兜底）
+  const profile = useTenantStore((s) => s.profile);
+  const fetchProfile = useTenantStore((s) => s.fetch);
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
 
   useEffect(() => {
     if (accessToken) {
@@ -86,9 +94,7 @@ const LoginPage = () => {
     >
       <Card style={{ width: 400, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h1 style={{ marginBottom: 4 }}>
-            {import.meta.env.VITE_APP_NAME || 'Admin'}
-          </h1>
+          <h1 style={{ marginBottom: 4 }}>{getBrandName(profile)}</h1>
           <p style={{ color: '#999' }}>管理后台</p>
         </div>
         <Form form={form} onFinish={handleSubmit} size="large">

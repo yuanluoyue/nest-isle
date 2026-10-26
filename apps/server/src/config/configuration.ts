@@ -90,6 +90,22 @@ function observabilityMode(): ObservabilityMode {
   );
 }
 
+/**
+ * 组织模式：
+ *   single —— 一个部署只服务一个组织（默认）。数据全库共享，没有任何租户过滤。
+ *   multi  —— 一个部署服务多个组织。**当前代码尚未实现数据隔离**，
+ *             打开会直接拒绝启动，避免"以为隔离了其实没有"。
+ */
+export type TenantMode = 'single' | 'multi';
+
+function tenantMode(): TenantMode {
+  const raw = str('TENANT_MODE', 'single').toLowerCase();
+  if (raw === 'single' || raw === 'multi') return raw;
+  throw new ConfigError(
+    `TENANT_MODE must be one of: single | multi, got "${raw}"`,
+  );
+}
+
 export default () => {
   return {
     appName: APP_NAME,
@@ -152,6 +168,16 @@ export default () => {
     bootstrap: {
       runMigrations: bool('RUN_MIGRATIONS', false),
       runSeed: bool('RUN_SEED', false),
+    },
+    /**
+     * 组织 / 租户。
+     * single 模式下 code/name 只在「首次建库」时决定那一行初始值，
+     * 之后以数据库里的为准（后台可改），改 env 不会覆盖已有数据。
+     */
+    tenant: {
+      mode: tenantMode(),
+      code: str('TENANT_CODE', 'default'),
+      name: str('TENANT_NAME', APP_TITLE),
     },
     observability: {
       mode: observabilityMode(),

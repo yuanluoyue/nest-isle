@@ -26,6 +26,9 @@ const KEYS = [
   'OBSERVABILITY',
   'CORS_ORIGINS',
   'DATASOURCE_ALLOWED_HOSTS',
+  'TENANT_MODE',
+  'TENANT_CODE',
+  'TENANT_NAME',
 ] as const;
 
 describe('configuration', () => {
@@ -130,5 +133,25 @@ describe('configuration', () => {
       'https://a.com',
       'https://b.com',
     ]);
+  });
+
+  it('组织模式默认 single，且只接受白名单值', () => {
+    expect(configuration().tenant.mode).toBe('single');
+
+    process.env.TENANT_MODE = 'multi';
+    expect(configuration().tenant.mode).toBe('multi');
+
+    process.env.TENANT_MODE = 'saas';
+    expect(() => configuration()).toThrow(/TENANT_MODE/);
+  });
+
+  it('组织标识可覆盖，默认 code 为 default', () => {
+    expect(configuration().tenant.code).toBe('default');
+
+    process.env.TENANT_CODE = 'acme';
+    process.env.TENANT_NAME = 'Acme 科技';
+    const tenant = configuration().tenant;
+    expect(tenant.code).toBe('acme');
+    expect(tenant.name).toBe('Acme 科技');
   });
 });

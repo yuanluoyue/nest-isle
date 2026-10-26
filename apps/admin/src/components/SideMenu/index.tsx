@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Layout, Menu } from 'antd';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useMenuStore } from '../../stores/menu';
 import { useSettingsStore } from '../../stores/settings';
+import { useTenantStore, getBrandName } from '../../stores/tenant';
 import { buildMenuItems } from './menu';
 
 const { Sider } = Layout;
@@ -13,6 +14,16 @@ const SideMenu: React.FC = () => {
   const { menus } = useMenuStore();
   const collapsed = useSettingsStore((s) => s.menuCollapsed);
   const themeMode = useSettingsStore((s) => s.themeMode);
+
+  const profile = useTenantStore((s) => s.profile);
+  const fetchProfile = useTenantStore((s) => s.fetch);
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
+
+  const brandName = getBrandName(profile);
+  // 中文取第一个字、英文取首字母
+  const brandInitial = Array.from(brandName)[0]?.toUpperCase() ?? 'A';
 
   const selectedKeys = [location.pathname];
   const openKeys = collapsed
@@ -60,10 +71,21 @@ const SideMenu: React.FC = () => {
           flexShrink: 0,
         }}
       >
-        {collapsed
-          ? (import.meta.env.VITE_APP_NAME || 'Admin').split(' ').map(w => w[0]).join('')
-          : import.meta.env.VITE_APP_NAME || 'Admin'
-        }
+        {profile?.logo ? (
+          <img
+            src={profile.logo}
+            alt={brandName}
+            style={{
+              maxHeight: 24,
+              maxWidth: collapsed ? 24 : '80%',
+              objectFit: 'contain',
+            }}
+          />
+        ) : collapsed ? (
+          brandInitial
+        ) : (
+          brandName
+        )}
       </div>
       {/* 菜单 - 独立滚动区域，logo 区域高 32+margin 16*2=64px */}
       <div
