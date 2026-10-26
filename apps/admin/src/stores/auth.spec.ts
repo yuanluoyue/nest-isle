@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   useAuthStore,
-  saveRememberPassword,
-  getRememberPassword,
-  clearRememberPassword,
+  saveRememberedUsername,
+  getRememberedUsername,
+  clearRememberedUsername,
 } from './auth';
 import type { UserInfo } from '../types/api';
 
@@ -91,32 +91,35 @@ describe('useAuthStore', () => {
   });
 });
 
-describe('记住密码 helper', () => {
+describe('记住用户名 helper', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('无记录时 getRememberPassword 返回 null', () => {
-    expect(getRememberPassword()).toBeNull();
+  it('无记录时返回 null', () => {
+    expect(getRememberedUsername()).toBeNull();
   });
 
-  it('saveRememberPassword / getRememberPassword 应往返一致', () => {
-    saveRememberPassword('alice', 'secret');
-
-    const got = getRememberPassword();
-    expect(got).toEqual({ username: 'alice', password: 'secret' });
+  it('保存后能读回用户名', () => {
+    saveRememberedUsername('alice');
+    expect(getRememberedUsername()).toBe('alice');
   });
 
-  it('损坏的 JSON 应返回 null 而不抛错', () => {
-    localStorage.setItem('remember_password', '{not-json');
-    expect(getRememberPassword()).toBeNull();
-  });
+  it('不保存任何密码字段', () => {
+    saveRememberedUsername('alice');
 
-  it('clearRememberPassword 应移除记录', () => {
-    saveRememberPassword('alice', 'secret');
-    clearRememberPassword();
-
-    expect(getRememberPassword()).toBeNull();
+    expect(localStorage.getItem('remember_username')).toBe('alice');
+    // 旧实现会把 {username, password} 明文 JSON 存进 remember_password
     expect(localStorage.getItem('remember_password')).toBeNull();
+    expect(Object.keys(localStorage).some((k) => k.includes('password'))).toBe(
+      false,
+    );
+    expect(JSON.stringify(localStorage)).not.toContain('secret');
+  });
+
+  it('清除后返回 null', () => {
+    saveRememberedUsername('alice');
+    clearRememberedUsername();
+    expect(getRememberedUsername()).toBeNull();
   });
 });

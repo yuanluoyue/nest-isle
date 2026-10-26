@@ -4,7 +4,6 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { SessionService } from '../../modules/monitor/session/session.service';
 import { PermissionService } from './permission.service';
-import configuration from '../../config/configuration';
 import { LoggerService } from '../observability/logger/logger.service';
 import { setUserId } from '../observability/context/async-context';
 
@@ -27,10 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>(
-        'jwt.secret',
-        configuration().jwt.secret,
-      ),
+      secretOrKey: configService.getOrThrow<string>('jwt.secret'),
     });
     this.logger = loggerService.child('Auth');
   }

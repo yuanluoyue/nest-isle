@@ -13,15 +13,20 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../types/auth-request';
 import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtAuthGuard } from '../../core/auth/jwt-auth.guard';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import { Public } from '../../core/auth/public.decorator';
+
+/** 登录/注册这类可被爆破的接口，单独收紧到 10 次/分钟 */
+const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 
 @ApiTags('认证')
 @Controller('auth')
@@ -33,6 +38,7 @@ export class AuthController {
 
   @Get('captcha')
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: '获取验证码' })
   getCaptcha() {
     return this.captchaService.generate();
@@ -40,14 +46,18 @@ export class AuthController {
 
   @Post('login')
   @Public()
-  @ApiOperation({ summary: '用户登录' })
+  @Throttle(AUTH_THROTTLE)
+  @ApiOperation({ summary: '用户登录（验证码可选，建议生产开启 AUTH_REQUIRE_CAPTCHA）' })
   login(@Body() dto: LoginDto, @Req() req: AuthenticatedRequest) {
-    const ip = req.ip ?? null;
-    const headerValue = req.headers?.['user-agent'];
-    const userAgent = Array.isArray(headerValue)
-      ? (headerValue[0] ?? null)
-      : (headerValue ?? null);
-    return this.authService.login(dto, { ip, userAgent });
+    return this.authService.login(dto, this.requestContext(req));
+  }
+
+  @Post('register')
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @ApiOperation({ summary: 'C 端自助注册' })
+  register(@Body() dto: RegisterDto, @Req() req: AuthenticatedRequest) {
+    return this.authService.register(dto, this.requestContext(req));
   }
 
   @Post('logout')
@@ -88,8 +98,20 @@ export class AuthController {
 
   @Post('refresh')
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: '刷新令牌' })
   refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refresh(dto.refreshToken);
   }
+
+  private requestContext(req: AuthenticatedRequest) {
+    const headerValue = req.headers?.['user-agent'];
+    return {
+      ip: req.ip ?? null,
+      userAgent: Array.isArray(headerValue)
+        ? (headerValue[0] ?? null)
+        : (headerValue ?? null),
+    };
+  }
 }
+

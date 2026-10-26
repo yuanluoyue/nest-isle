@@ -1,18 +1,35 @@
 {
   "name": "nest-isle",
   "version": "1.0.0",
-  "description": "Admin management system based on NestJS + React",
-  "keywords": [],
+  "description": "NestJS + React SaaS starter: admin console, customer-facing web, pluggable observability",
+  "keywords": [
+    "nestjs",
+    "react",
+    "saas",
+    "starter",
+    "observability"
+  ],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "scripts": {
-    "docker:dev": "docker-compose -f docker/docker-compose.dev.yml up -d",
+    "dev": "pnpm run --parallel -r dev",
     "server:dev": "pnpm --filter server run start:dev",
     "admin:dev": "pnpm --filter admin run dev",
+    "web:dev": "pnpm --filter web run dev",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
+    "ci": "pnpm typecheck && pnpm test && pnpm build",
+    "db:generate": "pnpm --filter server run db:generate",
+    "db:migrate": "pnpm --filter server run db:migrate",
     "db:seed": "pnpm --filter server run db:seed",
-    "docker:dev-observability": "docker-compose -f docker/docker-compose.observability.yml up -d",
-    "docker:dev-all-up": "bash docker/dev.sh",
-    "docker:dev-all-down": "bash docker/dev.sh down"
+    "db:studio": "pnpm --filter server run db:studio",
+    "docker:dev": "docker compose -f docker/docker-compose.dev.yml up -d",
+    "docker:up": "bash docker/dev.sh up",
+    "docker:obs": "bash docker/dev.sh obs",
+    "docker:down": "bash docker/dev.sh down",
+    "docker:logs": "bash docker/dev.sh logs"
   },
   "packageManager": "pnpm@10.11.0"
 }

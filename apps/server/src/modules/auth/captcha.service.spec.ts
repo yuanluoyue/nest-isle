@@ -1,7 +1,7 @@
 import * as svgCaptcha from 'svg-captcha';
 import { CaptchaService } from './captcha.service';
+import type { CacheService } from '../../core/cache/cache.service';
 
-// mock svg-captcha 以拿到可预测的验证码文本
 jest.mock('svg-captcha', () => ({
   __esModule: true,
   create: jest.fn(),
@@ -11,103 +11,115 @@ const mockedCreate = svgCaptcha.create as jest.MockedFunction<
   typeof svgCaptcha.create
 >;
 
+/** 极简内存版 CacheService，带过期时间，足够跑验证码逻辑 */
+class FakeCache {
+  store = new Map<string, { value: string; expiresAt: number | null }>();
+
+  async get(key: string): Promise<string | null> {
+    const hit = this.store.get(key);
+    if (!hit) return null;
+    if (hit.expiresAt !== null && Date.now() > hit.expiresAt) {
+      this.store.delete(key);
+      return null;
+    }
+    return hit.value;
+  }
+
+  async set(key: string, value: string, ttl?: number): Promise<void> {
+    this.store.set(key, {
+      value,
+      expiresAt: ttl ? Date.now() + ttl * 1000 : null,
+    });
+  }
+
+  async del(key: string): Promise<void> {
+    this.store.delete(key);
+  }
+
+  async delByPattern(): Promise<void> {
+    this.store.clear();
+  }
+}
+
 describe('CaptchaService', () => {
   let service: CaptchaService;
+  let cache: FakeCache;
 
   beforeEach(() => {
     jest.useFakeTimers();
     mockedCreate.mockReset();
-    service = new CaptchaService();
+    cache = new FakeCache();
+    service = new CaptchaService(cache as unknown as CacheService);
   });
 
   afterEach(() => {
-    service.onModuleDestroy();
     jest.useRealTimers();
   });
 
   describe('generate', () => {
-    it('应返回唯一的 captchaId 和 svg 字符串', () => {
+    it('返回唯一 captchaId，并把答案写入缓存', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
 
-      const a = service.generate();
-      const b = service.generate();
+      const a = await service.generate();
+      const b = await service.generate();
 
       expect(a.captchaId).toBeTruthy();
       expect(a.captchaId).not.toBe(b.captchaId);
       expect(a.svg).toBe('<svg/>');
+      expect(cache.store.size).toBe(2);
     });
   });
 
   describe('verify', () => {
-    it('正确的小写校验码应校验通过', () => {
+    it('大小写不敏感', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'AbCD' });
-
-      const { captchaId } = service.generate();
-      // 存储时已转小写，传入大小写都应通过
-      expect(service.verify(captchaId, 'abcd')).toBe(true);
+      const { captchaId } = await service.generate();
+      expect(await service.verify(captchaId, 'abcd')).toBe(true);
     });
 
-    it('错误的校验码应返回 false', () => {
+    it('错误答案返回 false', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
-
-      const { captchaId } = service.generate();
-      expect(service.verify(captchaId, 'zzzz')).toBe(false);
+      const { captchaId } = await service.generate();
+      expect(await service.verify(captchaId, 'zzzz')).toBe(false);
     });
 
-    it('未知的 captchaId 应返回 false', () => {
-      expect(service.verify('non-existent', 'abcd')).toBe(false);
+    it('未知 captchaId 返回 false', async () => {
+      expect(await service.verify('non-existent', 'abcd')).toBe(false);
     });
 
-    it('验证码一次性使用：成功后再验证返回 false', () => {
+    it('缺少参数返回 false', async () => {
+      expect(await service.verify(undefined, 'abcd')).toBe(false);
+      expect(await service.verify('id', undefined)).toBe(false);
+    });
+
+    it('一次性使用：成功后失效', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
-
-      const { captchaId } = service.generate();
-      expect(service.verify(captchaId, 'abcd')).toBe(true);
-      // 已被删除
-      expect(service.verify(captchaId, 'abcd')).toBe(false);
+      const { captchaId } = await service.generate();
+      expect(await service.verify(captchaId, 'abcd')).toBe(true);
+      expect(await service.verify(captchaId, 'abcd')).toBe(false);
     });
 
-    it('验证码一次性使用：失败后同样被消耗', () => {
+    it('一次性使用：失败后同样被消耗', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
-
-      const { captchaId } = service.generate();
-      expect(service.verify(captchaId, 'wrong')).toBe(false);
-      expect(service.verify(captchaId, 'abcd')).toBe(false);
+      const { captchaId } = await service.generate();
+      expect(await service.verify(captchaId, 'wrong')).toBe(false);
+      expect(await service.verify(captchaId, 'abcd')).toBe(false);
     });
 
-    it('过期的验证码应返回 false', () => {
+    it('超过 TTL 后失效', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
+      const { captchaId } = await service.generate();
 
-      const { captchaId } = service.generate();
-
-      // 推进时间超过 5 分钟有效期
       jest.setSystemTime(new Date(Date.now() + 6 * 60 * 1000));
-      expect(service.verify(captchaId, 'abcd')).toBe(false);
+      expect(await service.verify(captchaId, 'abcd')).toBe(false);
     });
 
-    it('未过期前应通过', () => {
+    it('TTL 内仍然有效', async () => {
       mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
+      const { captchaId } = await service.generate();
 
-      const { captchaId } = service.generate();
       jest.setSystemTime(new Date(Date.now() + 4 * 60 * 1000));
-      expect(service.verify(captchaId, 'abcd')).toBe(true);
-    });
-  });
-
-  describe('cleanup', () => {
-    it('定时器触发后过期条目被清理', () => {
-      mockedCreate.mockReturnValue({ data: '<svg/>', text: 'Abcd' });
-
-      const { captchaId } = service.generate();
-
-      // 推进时间超过 5 分钟
-      jest.setSystemTime(new Date(Date.now() + 6 * 60 * 1000));
-
-      // 触发 setInterval 回调（每分钟一次）
-      jest.advanceTimersByTime(60_000);
-
-      // 已被 cleanup 清理，无法再验证
-      expect(service.verify(captchaId, 'abcd')).toBe(false);
+      expect(await service.verify(captchaId, 'abcd')).toBe(true);
     });
   });
 });

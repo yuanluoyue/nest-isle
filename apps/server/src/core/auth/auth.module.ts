@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
@@ -7,7 +7,6 @@ import { PermissionService } from './permission.service';
 import { PermissionsGuard } from './permissions.guard';
 import { SessionFeatureModule } from '../../modules/monitor/session/session.module';
 import { DatabaseModule } from '../../database/database.module';
-import configuration from '../../config/configuration';
 
 @Module({
   imports: [
@@ -16,15 +15,13 @@ import configuration from '../../config/configuration';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>(
-          'jwt.secret',
-          configuration().jwt.secret,
-        ),
+        secret: configService.getOrThrow<string>('jwt.secret'),
         signOptions: {
-          expiresIn: configService.get(
+          // ms 的 StringValue 是模板字面量类型，env 来的字符串只能断言
+          expiresIn: configService.get<string>(
             'jwt.expiresIn',
-            configuration().jwt.expiresIn,
-          ),
+            '7d',
+          ) as unknown as JwtSignOptions['expiresIn'],
         },
       }),
     }),

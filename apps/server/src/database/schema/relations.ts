@@ -1,5 +1,4 @@
 import { relations } from 'drizzle-orm';
-import { sysUser } from './sys-user.schema';
 import { sysRole } from './sys-role.schema';
 import { sysMenu } from './sys-menu.schema';
 import { sysDept } from './sys-dept.schema';

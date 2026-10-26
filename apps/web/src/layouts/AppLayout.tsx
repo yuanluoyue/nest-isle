@@ -1,0 +1,100 @@
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { BRAND, PLANS } from '@/lib/config';
+import { useAuthStore } from '@/stores/auth';
+import { api } from '@/lib/api';
+import { Logo } from '@/components/SiteChrome';
+
+const tabs = [
+  { to: '/dashboard', label: '概览' },
+  { to: '/settings', label: '账户设置' },
+];
+
+export function AppLayout() {
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const clear = useAuthStore((s) => s.clear);
+  const plan = PLANS[0];
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // 会话可能已失效，本地清理即可
+    }
+    clear();
+    navigate('/');
+  };
+
+  return (
+    <div className="min-h-screen bg-ink-950">
+      <header className="border-b border-white/6 bg-ink-950/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+          <div className="flex items-center gap-6">
+            <Logo />
+            <nav className="hidden items-center gap-1 sm:flex">
+              {tabs.map((tab) => (
+                <NavLink
+                  key={tab.to}
+                  to={tab.to}
+                  className={({ isActive }) =>
+                    `rounded-lg px-3 py-2 text-sm transition ${
+                      isActive
+                        ? 'bg-white/8 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`
+                  }
+                >
+                  {tab.label}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-slate-400 sm:inline">
+              {user?.nickname || user?.username}
+            </span>
+            <span className="rounded-full border border-mint-400/30 bg-mint-400/10 px-2.5 py-1 text-xs font-medium text-mint-400">
+              {plan.name}
+            </span>
+            <button
+              onClick={handleLogout}
+              className="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+            >
+              退出
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+        <Outlet />
+      </main>
+
+      <footer className="mx-auto w-full max-w-6xl px-6 pb-10 text-xs text-slate-600">
+        {BRAND.name} · {new Date().getFullYear()}
+      </footer>
+    </div>
+  );
+}
+
+export function RequireAuth({ children }: { children: React.ReactNode }) {
+  const token = useAuthStore((s) => s.accessToken);
+  if (!token) {
+    return (
+      <div className="mx-auto max-w-md px-6 py-24 text-center">
+        <h1 className="text-xl font-semibold text-white">请先登录</h1>
+        <p className="mt-2 text-sm text-slate-400">
+          控制台需要登录后访问，登录状态会保留 7 天。
+        </p>
+        <Link
+          to="/login"
+          className="mt-6 inline-flex h-11 items-center rounded-xl bg-brand-500 px-5 text-sm font-medium text-white"
+        >
+          去登录
+        </Link>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}

@@ -4,7 +4,6 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
-import configuration from '../config/configuration';
 
 @Injectable()
 export class DatabaseService implements OnModuleInit {
@@ -13,22 +12,12 @@ export class DatabaseService implements OnModuleInit {
   private readonly client: ReturnType<typeof postgres>;
 
   constructor(private configService: ConfigService) {
-    const config = configuration();
     this.client = postgres({
-      host: configService.get<string>('database.host', config.database.host),
-      port: configService.get<number>('database.port', config.database.port),
-      database: configService.get<string>(
-        'database.name',
-        config.database.name,
-      ),
-      username: configService.get<string>(
-        'database.user',
-        config.database.user,
-      ),
-      password: configService.get<string>(
-        'database.password',
-        config.database.password,
-      ),
+      host: configService.getOrThrow<string>('database.host'),
+      port: configService.getOrThrow<number>('database.port'),
+      database: configService.getOrThrow<string>('database.name'),
+      username: configService.getOrThrow<string>('database.user'),
+      password: configService.getOrThrow<string>('database.password'),
     });
     this.db = drizzle(this.client, { schema });
   }

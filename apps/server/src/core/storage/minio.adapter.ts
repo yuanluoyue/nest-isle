@@ -80,4 +80,12 @@ export class MinioAdapter extends StorageAdapter {
       throw error;
     }
   }
+
+  /**
+   * readiness 探针：列出桶以同时验证「网络可达 + 密钥有效」。
+   * 只做 TCP 连接检查会漏掉密钥配错的情况（服务活着但传不了文件）。
+   */
+  async healthCheck(): Promise<void> {
+    await this.client.listBuckets();
+  }
 }

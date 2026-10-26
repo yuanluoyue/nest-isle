@@ -27,4 +27,7 @@ export abstract class StorageAdapter {
   abstract ensureBucket(bucket: string): Promise<void>;
 
   abstract removeObject(bucket: string, path: string): Promise<void>;
+
+  /** 供 readiness 探针使用：连通且鉴权通过即成功 */
+  abstract healthCheck(): Promise<void>;
 }

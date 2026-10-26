@@ -7,4 +7,6 @@ export abstract class CacheService {
   abstract hset(key: string, field: string, value: string): Promise<void>;
   abstract hgetall(key: string): Promise<Record<string, string>>;
   abstract hdel(key: string, ...fields: string[]): Promise<void>;
+  /** 供 readiness 探针使用：连通即通过 */
+  abstract ping(): Promise<void>;
 }

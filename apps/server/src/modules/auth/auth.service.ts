@@ -2,6 +2,8 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -9,12 +11,14 @@ import { eq, and, isNull, asc, inArray, not } from 'drizzle-orm';
 import {
   sysUser,
   sysUserRole,
+  sysRole,
   sysRoleMenu,
   sysMenu,
 } from '../../database/schema';
 import { LoginDto } from './dto/login.dto';
-import { compareSync } from 'bcryptjs';
-import configuration from '../../config/configuration';
+import { RegisterDto } from './dto/register.dto';
+import { compareSync, hashSync } from 'bcryptjs';
+import { DEFAULT_MEMBER_ROLE_CODE } from '../../config/app.constants';
 import { DatabaseService } from '../../database/database.service';
 import { CaptchaService } from './captcha.service';
 import { FileService } from '../file/file.service';
@@ -60,16 +64,26 @@ export class AuthService {
     const ip = context.ip ?? null;
     const userAgent = context.userAgent ?? null;
 
-    // 验证验证码
-    if (!this.captchaService.verify(dto.captchaId, dto.captchaCode)) {
-      await this.loginLogService.record({
-        username: dto.username,
-        ip,
-        userAgent,
-        status: 1,
-        message: '验证码错误或已过期',
-      });
-      throw new BadRequestException('验证码错误或已过期');
+    // 验证码：传了就校验；AUTH_REQUIRE_CAPTCHA=true 时强制要求
+    const captchaRequired = this.configService.get<boolean>(
+      'auth.requireCaptcha',
+      false,
+    );
+    const captchaProvided = Boolean(dto.captchaId && dto.captchaCode);
+    if (captchaRequired || captchaProvided) {
+      const ok =
+        captchaProvided &&
+        (await this.captchaService.verify(dto.captchaId!, dto.captchaCode!));
+      if (!ok) {
+        await this.loginLogService.record({
+          username: dto.username,
+          ip,
+          userAgent,
+          status: 1,
+          message: '验证码错误或已过期',
+        });
+        throw new BadRequestException('验证码错误或已过期');
+      }
     }
 
     const user = await this.db.query.sysUser.findFirst({
@@ -142,6 +156,101 @@ export class AuthService {
         id: user.id,
         username: user.username,
         nickname: user.nickname,
+        avatar: user.avatar,
+      },
+    };
+  }
+
+  /**
+   * C 端自助注册（公开接口，已由控制器限流）。
+   * 目前只有「账号密码 + 可选邮箱」，邮箱验证 / 邀请码等留给 SaaS 阶段接入。
+   */
+  async register(dto: RegisterDto, context: LoginContext = {}) {
+    if (!this.configService.get<boolean>('auth.allowRegistration', true)) {
+      throw new ForbiddenException('当前未开放注册');
+    }
+
+    const username = dto.username.trim().toLowerCase();
+    const email = dto.email?.trim().toLowerCase() || null;
+
+    const existed = await this.db.query.sysUser.findFirst({
+      where: and(eq(sysUser.username, username), isNull(sysUser.deletedAt)),
+      columns: { id: true },
+    });
+    if (existed) {
+      throw new ConflictException('用户名已被占用');
+    }
+
+    if (email) {
+      const emailExisted = await this.db.query.sysUser.findFirst({
+        where: and(eq(sysUser.email, email), isNull(sysUser.deletedAt)),
+        columns: { id: true },
+      });
+      if (emailExisted) {
+        throw new ConflictException('邮箱已被注册');
+      }
+    }
+
+    const memberRole = await this.db.query.sysRole.findFirst({
+      where: eq(sysRole.code, DEFAULT_MEMBER_ROLE_CODE),
+      columns: { id: true },
+    });
+
+    const [user] = await this.db
+      .insert(sysUser)
+      .values({
+        username,
+        password: hashSync(dto.password, 10),
+        nickname: dto.nickname?.trim() || username,
+        email,
+        gender: 0,
+        status: 0,
+        remark: 'self-registered',
+      })
+      .returning();
+
+    if (memberRole) {
+      await this.db
+        .insert(sysUserRole)
+        .values({ userId: user.id, roleId: memberRole.id });
+    }
+
+    const session = await this.sessionService.create({
+      userId: user.id,
+      userType: 'member',
+      ip: context.ip ?? null,
+      userAgent: context.userAgent ?? null,
+    });
+
+    const { accessToken, refreshToken } = this.generateTokens(
+      user.id,
+      session.sid,
+      'member',
+    );
+
+    await this.loginLogService.record({
+      userId: user.id,
+      username,
+      ip: context.ip ?? null,
+      userAgent: context.userAgent ?? null,
+      status: 0,
+      message: '注册成功',
+    });
+
+    this.logger.info({
+      action: 'Register',
+      message: 'User registered',
+      data: { userId: user.id, username },
+    });
+
+    return {
+      accessToken,
+      refreshToken,
+      user: {
+        id: user.id,
+        username: user.username,
+        nickname: user.nickname,
+        email: user.email,
         avatar: user.avatar,
       },
     };
@@ -248,14 +357,11 @@ export class AuthService {
 
   private generateTokens(userId: string, sid: string, type: string) {
     const baseOptions: JwtSignOptions = {
-      secret: this.configService.get<string>(
-        'jwt.secret',
-        configuration().jwt.secret,
-      ),
+      secret: this.configService.getOrThrow<string>('jwt.secret'),
       expiresIn: this.configService.get<string>(
         'jwt.expiresIn',
-        configuration().jwt.expiresIn,
-      ),
+        '7d',
+      ) as unknown as JwtSignOptions['expiresIn'],
     };
 
     const accessToken = this.jwtService.sign(
@@ -264,7 +370,13 @@ export class AuthService {
     );
     const refreshToken = this.jwtService.sign(
       { sub: userId, sid, type },
-      { ...baseOptions, expiresIn: '30d' },
+      {
+        ...baseOptions,
+        expiresIn: this.configService.get<string>(
+          'jwt.refreshExpiresIn',
+          '30d',
+        ) as unknown as JwtSignOptions['expiresIn'],
+      },
     );
 
     return { accessToken, refreshToken };

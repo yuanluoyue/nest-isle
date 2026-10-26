@@ -1,8 +1,18 @@
 name: ${COMPOSE_PROJECT_NAME:-nest-isle}
 
+# 与主 compose 组合启动（同一个 project，同一个网络）：
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.observability.yml up -d
+#
+# 三种采集形态：
+#   - 指标：Prometheus 主动抓 server:3000/api/v1/metrics（拉取）
+#   - 链路：应用侧 OTel SDK 推 OTLP 到 tempo:4318（推送，OBSERVABILITY=otel 时生效）
+#   - 日志：应用只写 stdout（12-factor）。不在这里塞 promtail ——
+#     promtail 读 /var/lib/docker 在 Docker Desktop 上根本挂不到，
+#     需要日志检索请用 Grafana Alloy / loki-docker-driver，见 docs/observability.md。
+
 services:
   prometheus:
-    image: prom/prometheus
+    image: prom/prometheus:latest
     container_name: ${COMPOSE_PROJECT_NAME:-nest-isle}-prometheus
     restart: unless-stopped
     ports:
@@ -23,7 +33,7 @@ services:
       start_period: 15s
 
   loki:
-    image: grafana/loki
+    image: grafana/loki:latest
     container_name: ${COMPOSE_PROJECT_NAME:-nest-isle}-loki
     restart: unless-stopped
     ports:
@@ -34,7 +44,7 @@ services:
     command: -config.file=/etc/loki/local-config.yaml
 
   tempo:
-    image: grafana/tempo
+    image: grafana/tempo:latest
     container_name: ${COMPOSE_PROJECT_NAME:-nest-isle}-tempo
     restart: unless-stopped
     ports:
@@ -46,20 +56,8 @@ services:
       - ../data/tempo:/var/tempo
     command: -config.file=/etc/tempo/tempo.yaml
 
-  promtail:
-    image: grafana/promtail:latest
-    container_name: ${COMPOSE_PROJECT_NAME:-nest-isle}-promtail
-    restart: unless-stopped
-    depends_on:
-      - loki
-    volumes:
-      - ./config/promtail.yml:/etc/promtail/config.yml:ro
-      - ../apps/server/logs:/var/log/server:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    command: -config.file=/etc/promtail/config.yml
-
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:latest
     container_name: ${COMPOSE_PROJECT_NAME:-nest-isle}-grafana
     restart: unless-stopped
     depends_on:

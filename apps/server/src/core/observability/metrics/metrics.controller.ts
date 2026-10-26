@@ -1,23 +1,28 @@
-import { Controller, Get, Res } from '@nestjs/common';
+import { Controller, Get, Inject, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { MetricsService } from './metrics.service';
+import { METRICS_PORT, type MetricsPort } from '../ports/metrics.port';
 import { Public } from '../../auth/public.decorator';
+
+interface FastifyReplyLike {
+  code(status: number): FastifyReplyLike;
+  header(name: string, value: string): FastifyReplyLike;
+  send(body: string): void;
+}
 
 @ApiTags('Metrics')
 @Controller('metrics')
 @Public()
 export class MetricsController {
-  constructor(private metricsService: MetricsService) {}
+  constructor(@Inject(METRICS_PORT) private readonly metrics: MetricsPort) {}
 
   @Get()
   @ApiOperation({ summary: '获取 Prometheus 指标' })
-  async getMetrics(@Res() res: any) {
-    if (!this.metricsService.isEnabled()) {
+  async getMetrics(@Res() res: FastifyReplyLike) {
+    if (!this.metrics.enabled) {
       res.code(404).send('Metrics disabled');
       return;
     }
-    const metrics = await this.metricsService.getMetrics();
-    res.header('Content-Type', this.metricsService.getContentType());
-    res.send(metrics);
+    const body = await this.metrics.render();
+    res.header('Content-Type', this.metrics.contentType()).send(body);
   }
 }

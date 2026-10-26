@@ -1,0 +1,38 @@
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export class RegisterDto {
+  @ApiProperty({ description: '用户名', example: 'alice' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(30)
+  @Matches(/^[a-zA-Z0-9_-]+$/, {
+    message: '用户名只能包含字母、数字、下划线和短横线',
+  })
+  username: string;
+
+  @ApiProperty({ description: '密码（至少 8 位）', example: 'Passw0rd!' })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(64)
+  password: string;
+
+  @ApiPropertyOptional({ description: '邮箱', example: 'alice@example.com' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(100)
+  email?: string;
+
+  @ApiPropertyOptional({ description: '昵称', example: 'Alice' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  nickname?: string;
+}

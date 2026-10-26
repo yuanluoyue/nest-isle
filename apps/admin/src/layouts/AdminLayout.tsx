@@ -20,7 +20,6 @@ import {
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  SwapOutlined,
   BellOutlined,
   CheckOutlined,
   SunOutlined,
@@ -37,7 +36,6 @@ import { useNotificationSocket } from '../hooks/useNotificationSocket';
 import { logout as logoutApi } from '../api/auth';
 import { getNotificationDetail, markAsRead } from '../api/notification';
 import SideMenu from '../components/SideMenu';
-import AccountSwitcher from '../components/AccountSwitcher';
 import SearchModal from '../components/SearchModal';
 import type { MenuItem, NotificationReceiverItem } from '../types/api';
 
@@ -110,7 +108,6 @@ const typeMap: Record<string, { color: string; text: string }> = {
 };
 
 const AdminLayout = () => {
-  const [accountSwitcherOpen, setAccountSwitcherOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -166,12 +163,6 @@ const AdminLayout = () => {
       icon: <UserOutlined />,
       label: '个人信息',
       onClick: () => navigate('/profile'),
-    },
-    {
-      key: 'switch-account',
-      icon: <SwapOutlined />,
-      label: '切换账号',
-      onClick: () => setAccountSwitcherOpen(true),
     },
     { type: 'divider' as const },
     {
@@ -356,7 +347,6 @@ const AdminLayout = () => {
           <Outlet />
         </Content>
       </Layout>
-      <AccountSwitcher open={accountSwitcherOpen} onClose={() => setAccountSwitcherOpen(false)} />
 
       {/* 通知详情抽屉 */}
       <Drawer

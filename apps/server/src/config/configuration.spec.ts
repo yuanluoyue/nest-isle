@@ -1,7 +1,8 @@
-import configuration from './configuration';
+import configuration, { ConfigError } from './configuration';
+import { DB_NAME, STORAGE_BUCKET } from './app.constants';
 
 const KEYS = [
-  'APP_NAME',
+  'NODE_ENV',
   'PORT',
   'DB_HOST',
   'DB_PORT',
@@ -17,10 +18,14 @@ const KEYS = [
   'MINIO_USE_SSL',
   'MINIO_BUCKET',
   'MINIO_PUBLIC_URL',
+  'MINIO_USE_SSL',
   'REDIS_HOST',
   'REDIS_PORT',
   'REDIS_PASSWORD',
   'REDIS_DB',
+  'OBSERVABILITY',
+  'CORS_ORIGINS',
+  'DATASOURCE_ALLOWED_HOSTS',
 ] as const;
 
 describe('configuration', () => {
@@ -40,34 +45,29 @@ describe('configuration', () => {
     });
   });
 
-  it('应使用默认值', () => {
+  it('默认值来自常量，不做任何派生', () => {
     const cfg = configuration();
 
     expect(cfg.appName).toBe('nest-isle');
     expect(cfg.port).toBe(3000);
-    expect(cfg.database.host).toBe('localhost');
-    expect(cfg.database.port).toBe(5432);
-    expect(cfg.database.name).toBe('nest_isle');
-    expect(cfg.jwt.secret).toBe('nest-isle-secret');
+    expect(cfg.database.name).toBe(DB_NAME);
+    expect(cfg.minio.bucket).toBe(STORAGE_BUCKET);
     expect(cfg.jwt.expiresIn).toBe('7d');
-    expect(cfg.minio.bucket).toBe('nest-isle');
-    expect(cfg.minio.useSSL).toBe(false);
-    expect(cfg.redis.db).toBe(0);
+    expect(cfg.observability.mode).toBe('stdout');
   });
 
-  it('APP_NAME 应派生 DB_NAME（kebab-case 转 snake_case）和 JWT_SECRET', () => {
+  it('APP_NAME 不再影响 DB_NAME / bucket / JWT_SECRET', () => {
     process.env.APP_NAME = 'my-cool-app';
 
     const cfg = configuration();
 
-    expect(cfg.appName).toBe('my-cool-app');
-    expect(cfg.database.name).toBe('my_cool_app');
-    expect(cfg.jwt.secret).toBe('my-cool-app-secret');
-    expect(cfg.minio.bucket).toBe('my-cool-app');
+    expect(cfg.appName).toBe('nest-isle');
+    expect(cfg.database.name).toBe(DB_NAME);
+    expect(cfg.minio.bucket).toBe(STORAGE_BUCKET);
+    expect(cfg.jwt.secret).not.toContain('my-cool-app');
   });
 
-  it('显式设置的环境变量应覆盖默认值', () => {
-    process.env.APP_NAME = 'app-x';
+  it('显式 env 覆盖默认值', () => {
     process.env.PORT = '4000';
     process.env.DB_HOST = 'db-host';
     process.env.DB_PORT = '6543';
@@ -81,18 +81,49 @@ describe('configuration', () => {
     expect(cfg.port).toBe(4000);
     expect(cfg.database.host).toBe('db-host');
     expect(cfg.database.port).toBe(6543);
-    // DB_NAME 显式覆盖，不再从 APP_NAME 派生
     expect(cfg.database.name).toBe('custom_db');
     expect(cfg.jwt.expiresIn).toBe('1h');
     expect(cfg.minio.useSSL).toBe(true);
     expect(cfg.redis.db).toBe(2);
   });
 
-  it('MINIO_USE_SSL 非 "true" 时应为 false', () => {
-    process.env.MINIO_USE_SSL = 'yes';
-    expect(configuration().minio.useSSL).toBe(false);
+  it.each(['true', '1', 'yes', 'on', 'TRUE'])('布尔解析接受 %s', (value) => {
+    process.env.MINIO_USE_SSL = value;
+    expect(configuration().minio.useSSL).toBe(true);
+  });
 
-    process.env.MINIO_USE_SSL = 'false';
-    expect(configuration().minio.useSSL).toBe(false);
+  it('非法整数直接抛错，而不是静默变成 NaN', () => {
+    process.env.PORT = 'abc';
+    expect(() => configuration()).toThrow(ConfigError);
+  });
+
+  it('生产环境缺少 JWT_SECRET 时拒绝启动', () => {
+    process.env.NODE_ENV = 'production';
+    expect(() => configuration()).toThrow(/JWT_SECRET/);
+  });
+
+  it('生产环境 JWT_SECRET 过短时拒绝启动', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.JWT_SECRET = 'short';
+    expect(() => configuration()).toThrow(/at least 16/);
+  });
+
+  it('生产环境提供合法 JWT_SECRET 时正常返回', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.JWT_SECRET = 'a-very-long-production-secret-value';
+    expect(configuration().jwt.secret).toBe('a-very-long-production-secret-value');
+  });
+
+  it('OBSERVABILITY 只接受白名单值', () => {
+    process.env.OBSERVABILITY = 'otel';
+    expect(configuration().observability.mode).toBe('otel');
+
+    process.env.OBSERVABILITY = 'jaeger';
+    expect(() => configuration()).toThrow(/OBSERVABILITY/);
+  });
+
+  it('CORS_ORIGINS 按逗号切分并去空格', () => {
+    process.env.CORS_ORIGINS = 'https://a.com, https://b.com';
+    expect(configuration().corsOrigins).toEqual(['https://a.com', 'https://b.com']);
   });
 });

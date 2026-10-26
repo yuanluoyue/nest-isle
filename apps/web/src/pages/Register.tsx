@@ -1,0 +1,130 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AuthShell } from '@/components/AuthShell';
+import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Primitives';
+import { api } from '@/lib/api';
+import { useAuthStore } from '@/stores/auth';
+
+export function RegisterPage() {
+  const navigate = useNavigate();
+  const setSession = useAuthStore((s) => s.setSession);
+
+  const [form, setForm] = useState({
+    username: '',
+    email: '',
+    password: '',
+    confirm: '',
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const update = (key: keyof typeof form) => (value: string) =>
+    setForm((prev) => ({ ...prev, [key]: value }));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+
+    if (form.username.trim().length < 3) {
+      setError('用户名至少 3 个字符');
+      return;
+    }
+    if (form.password.length < 8) {
+      setError('密码至少 8 位');
+      return;
+    }
+    if (form.password !== form.confirm) {
+      setError('两次输入的密码不一致');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await api.register({
+        username: form.username.trim(),
+        password: form.password,
+        email: form.email.trim() || undefined,
+      });
+      setSession(result);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '注册失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      title="创建账号"
+      subtitle="免费开始，不需要信用卡。"
+      footer={
+        <>
+          已有账号？{' '}
+          <Link to="/login" className="text-brand-400 hover:underline">
+            直接登录
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="用户名" hint="字母、数字、下划线">
+          <Input
+            value={form.username}
+            onChange={(e) => update('username')(e.target.value)}
+            placeholder="alice"
+            autoComplete="username"
+            required
+          />
+        </Field>
+
+        <Field label="邮箱" hint="选填">
+          <Input
+            type="email"
+            value={form.email}
+            onChange={(e) => update('email')(e.target.value)}
+            placeholder="alice@example.com"
+            autoComplete="email"
+          />
+        </Field>
+
+        <Field label="密码" hint="至少 8 位">
+          <Input
+            type="password"
+            value={form.password}
+            onChange={(e) => update('password')(e.target.value)}
+            placeholder="至少 8 位"
+            autoComplete="new-password"
+            required
+          />
+        </Field>
+
+        <Field label="确认密码">
+          <Input
+            type="password"
+            value={form.confirm}
+            onChange={(e) => update('confirm')(e.target.value)}
+            placeholder="至少 8 位"
+            autoComplete="new-password"
+            required
+          />
+        </Field>
+
+        {error ? (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300">
+            {error}
+          </div>
+        ) : null}
+
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? '创建中…' : '创建账号'}
+        </Button>
+
+        <p className="text-center text-xs leading-relaxed text-slate-500">
+          注册即表示同意服务条款与隐私政策。邮箱验证将在接入邮件服务后启用。
+        </p>
+      </form>
+    </AuthShell>
+  );
+}

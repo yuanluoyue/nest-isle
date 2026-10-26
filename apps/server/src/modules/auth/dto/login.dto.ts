@@ -1,5 +1,5 @@
-import { IsString, IsNotEmpty } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class LoginDto {
   @ApiProperty({ description: '用户名', example: 'admin' })
@@ -12,13 +12,19 @@ export class LoginDto {
   @IsNotEmpty()
   password: string;
 
-  @ApiProperty({ description: '验证码ID' })
+  /**
+   * 验证码可选：
+   * - 后台管理端始终传，服务端就会校验；
+   * - C 端登录不传，靠 /auth/login 的严格限流兜底；
+   * - AUTH_REQUIRE_CAPTCHA=true 时强制要求，全站必须传。
+   */
+  @ApiPropertyOptional({ description: '验证码ID（可选）' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  captchaId: string;
+  captchaId?: string;
 
-  @ApiProperty({ description: '验证码' })
+  @ApiPropertyOptional({ description: '验证码（可选）' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  captchaCode: string;
+  captchaCode?: string;
 }

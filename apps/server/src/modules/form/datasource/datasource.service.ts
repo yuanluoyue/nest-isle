@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { eq, and, ilike, SQL } from 'drizzle-orm';
 import {
   sysFormDatasource,
@@ -10,6 +11,7 @@ import {
   sysDictItem,
 } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
+import { assertSafeRemoteUrl } from '../../../common/security/safe-url';
 import { CreateDatasourceDto } from './dto/create-datasource.dto';
 import { UpdateDatasourceDto } from './dto/update-datasource.dto';
 import { QueryDatasourceDto } from './dto/query-datasource.dto';
@@ -35,7 +37,7 @@ interface ApiDatasourceConfig {
 }
 
 /** 数据源条目 */
-interface DatasourceOption {
+export interface DatasourceOption {
   label: unknown;
   value: unknown;
 }
@@ -51,7 +53,10 @@ interface StaticOption {
 
 @Injectable()
 export class DatasourceService {
-  constructor(private databaseService: DatabaseService) {}
+  constructor(
+    private databaseService: DatabaseService,
+    private configService: ConfigService,
+  ) {}
 
   private get db() {
     return this.databaseService.db;
@@ -155,9 +160,23 @@ export class DatasourceService {
         if (!url) return [];
 
         try {
-          const response = await fetch(url, {
+          // SSRF 防护：仅允许白名单域名 / 拒绝内网与 metadata 地址
+          const safeUrl = assertSafeRemoteUrl(url, {
+            allowedHosts:
+              this.configService.get<string[]>(
+                'datasource.allowedHosts',
+              ) ?? [],
+            allowPrivateNetwork:
+              this.configService.get<boolean>(
+                'datasource.allowPrivateNetwork',
+              ) ?? false,
+          });
+
+          const response = await fetch(safeUrl, {
             method: method.toUpperCase(),
             headers: headers ?? {},
+            // 没人配超时的外部请求 = 一个能拖死事件循环的洞
+            signal: AbortSignal.timeout(5_000),
           });
           const data: unknown = await response.json();
           const list = Array.isArray(data)

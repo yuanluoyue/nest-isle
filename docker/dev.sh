@@ -3,67 +3,57 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-SERVER_ENV="$PROJECT_ROOT/apps/server/.env"
-ADMIN_ENV="$PROJECT_ROOT/apps/admin/.env"
-DOCKER_ENV="$SCRIPT_DIR/.env"
 
-# 检查 .env 是否存在
-if [ ! -f "$SERVER_ENV" ]; then
-  echo "Error: $SERVER_ENV not found"
-  echo "Copy apps/server/.env.example to apps/server/.env and modify as needed"
-  exit 1
-fi
-if [ ! -f "$ADMIN_ENV" ]; then
-  echo "Error: $ADMIN_ENV not found"
-  echo "Copy apps/admin/.env.example to apps/admin/.env and modify as needed"
-  exit 1
-fi
+ensure_env() {
+  if [ ! -f "$SCRIPT_DIR/.env" ]; then
+    cp "$SCRIPT_DIR/.env.example" "$SCRIPT_DIR/.env"
+    echo "[env] created docker/.env from example — 记得改 JWT_SECRET"
+  fi
+  if [ ! -f "$PROJECT_ROOT/apps/server/.env" ]; then
+    cp "$PROJECT_ROOT/apps/server/.env.example" "$PROJECT_ROOT/apps/server/.env"
+    echo "[env] created apps/server/.env from example"
+  fi
+}
 
-# 加载 server .env（APP_NAME, DB_USER, DB_PASSWORD 等）
-set -a
-source "$SERVER_ENV"
-# 加载 admin .env（VITE_APP_NAME）
-source "$ADMIN_ENV"
-# 加载 docker .env（端口映射等，会覆盖上面的端口）
-if [ -f "$DOCKER_ENV" ]; then
-  source "$DOCKER_ENV"
-fi
-set +a
-
-# 派生 docker 专用变量
-APP_NAME=${APP_NAME:-nest-isle}
-POSTGRES_DB=${POSTGRES_DB:-$(echo "$APP_NAME" | tr '-' '_')}
-COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-$APP_NAME}
-export APP_NAME POSTGRES_DB COMPOSE_PROJECT_NAME
-
-echo "============================================"
-echo "  Project:  $APP_NAME"
-echo "  Database: $POSTGRES_DB"
-echo "  Frontend: http://localhost:${ADMIN_PORT:-5173}"
-echo "  Backend:  http://localhost:${PORT:-3000}/api"
-echo "============================================"
-
-# 确保数据目录存在
-mkdir -p "$PROJECT_ROOT/data/postgres" "$PROJECT_ROOT/data/redis" "$PROJECT_ROOT/data/minio"
-
-# 启动或管理服务
 ACTION="${1:-up}"
 shift 2>/dev/null || true
 
-if [ "$ACTION" = "up" ]; then
-  # 本地构建产物
-  echo "Building server..."
-  pnpm --filter server run build
-  echo "Building admin..."
-  pnpm --filter admin run build
-  echo ""
-
-  docker-compose -f "$SCRIPT_DIR/docker-compose.yml" up -d --build "$@"
-else
-  docker-compose -f "$SCRIPT_DIR/docker-compose.yml" "$ACTION" "$@"
-fi
-
-echo ""
-if [ "$ACTION" = "up" ]; then
-  echo "All services started. Use 'pnpm docker:down' to stop."
-fi
+case "$ACTION" in
+  infra)
+    # 只起依赖（本地 pnpm dev 时用）
+    docker compose -f "$SCRIPT_DIR/docker-compose.dev.yml" up -d
+    echo "Postgres / Redis / MinIO 已启动"
+    ;;
+  up)
+    # 全栈：镜像内构建 → 自动迁移 + 种子 → 可直接登录
+    ensure_env
+    docker compose -f "$SCRIPT_DIR/docker-compose.yml" up -d --build "$@"
+    echo ""
+    echo "  Admin   http://localhost:${ADMIN_PORT:-5173}   (admin / 123456)"
+    echo "  Web     http://localhost:${WEB_PORT:-8080}"
+    echo "  API     http://localhost:${PORT:-3000}/api/v1"
+    ;;
+  obs)
+    # 全栈 + Prometheus / Grafana / Tempo
+    ensure_env
+    docker compose \
+      -f "$SCRIPT_DIR/docker-compose.yml" \
+      -f "$SCRIPT_DIR/docker-compose.observability.yml" \
+      up -d --build "$@"
+    echo ""
+    echo "  Grafana http://localhost:3001  (admin / admin)"
+    ;;
+  down)
+    docker compose \
+      -f "$SCRIPT_DIR/docker-compose.yml" \
+      -f "$SCRIPT_DIR/docker-compose.observability.yml" \
+      down "$@"
+    ;;
+  logs)
+    docker compose -f "$SCRIPT_DIR/docker-compose.yml" logs -f "$@"
+    ;;
+  *)
+    echo "用法: $0 [up|obs|infra|down|logs]"
+    exit 1
+    ;;
+esac

@@ -6,7 +6,11 @@ scrape_configs:
   - job_name: 'nest-isle-server'
     metrics_path: '/api/v1/metrics'
     static_configs:
-      - targets: ['host.docker.internal:3000']
+      # 与 docker-compose.yml 组合启动时，服务名可直接解析。
+      # 只有服务跑在宿主机上时才用 host.docker.internal ——
+      # 旧配置写死了它，导致容器化部署下 Prometheus 永远抓不到目标。
+      # 注意：这里不要再配 service 标签，指标本身已带（registry 默认标签），
+      # 重复会变成 exported_service，查询时容易踩坑。
+      - targets: ['server:3000']
         labels:
-          service: 'nest-isle'
-          env: 'dev'
+          env: 'local'

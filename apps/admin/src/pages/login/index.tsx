@@ -3,8 +3,12 @@ import { Form, Input, Button, Card, Checkbox, message } from 'antd';
 import { UserOutlined, LockOutlined, SafetyOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { login, getCaptcha } from '../../api/auth';
-import { useAuthStore, saveRememberPassword, getRememberPassword, clearRememberPassword } from '../../stores/auth';
-import { useLocalAccountStore } from '../../stores/local-accounts';
+import {
+  useAuthStore,
+  saveRememberedUsername,
+  getRememberedUsername,
+  clearRememberedUsername,
+} from '../../stores/auth';
 
 const LoginPage = () => {
   const [form] = Form.useForm();
@@ -13,7 +17,6 @@ const LoginPage = () => {
   const [captchaId, setCaptchaId] = useState('');
   const navigate = useNavigate();
   const { setTokens, setUser, accessToken } = useAuthStore();
-  const { addAccount, updateAccount, findByUsername } = useLocalAccountStore();
 
   useEffect(() => {
     if (accessToken) {
@@ -21,9 +24,9 @@ const LoginPage = () => {
       return;
     }
     refreshCaptcha();
-    const remembered = getRememberPassword();
+    const remembered = getRememberedUsername();
     if (remembered) {
-      form.setFieldsValue({ username: remembered.username, password: remembered.password, remember: true });
+      form.setFieldsValue({ username: remembered, remember: true });
     }
   }, []);
 
@@ -37,7 +40,12 @@ const LoginPage = () => {
     }
   }, []);
 
-  const handleSubmit = async (values: { username: string; password: string; captchaCode: string; remember: boolean }) => {
+  const handleSubmit = async (values: {
+    username: string;
+    password: string;
+    captchaCode: string;
+    remember: boolean;
+  }) => {
     setLoading(true);
     try {
       const result = await login({
@@ -49,24 +57,17 @@ const LoginPage = () => {
       setTokens(result.accessToken, result.refreshToken);
       setUser(result.user);
 
-      // 自动保存到本地账号管理
-      const existing = findByUsername(values.username);
-      if (existing) {
-        updateAccount(existing.id, { password: values.password });
-      } else {
-        addAccount({ username: values.username, password: values.password });
-      }
-
+      // 只记住用户名，不保存密码
       if (values.remember) {
-        saveRememberPassword(values.username, values.password);
+        saveRememberedUsername(values.username);
       } else {
-        clearRememberPassword();
+        clearRememberedUsername();
       }
 
       message.success('登录成功');
       navigate('/dashboard');
-    } catch (err: any) {
-      message.error(err.message || '登录失败');
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : '登录失败');
       refreshCaptcha();
     } finally {
       setLoading(false);
@@ -74,27 +75,51 @@ const LoginPage = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5' }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#f0f2f5',
+      }}
+    >
       <Card style={{ width: 400, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h1 style={{ marginBottom: 4 }}>{import.meta.env.VITE_APP_NAME || 'Admin'}</h1>
-          <p style={{ color: '#999' }}>通用后台管理系统</p>
+          <h1 style={{ marginBottom: 4 }}>
+            {import.meta.env.VITE_APP_NAME || 'Admin'}
+          </h1>
+          <p style={{ color: '#999' }}>管理后台</p>
         </div>
         <Form form={form} onFinish={handleSubmit} size="large">
-          <Form.Item name="username" rules={[{ required: true, message: '请输入用户名' }]}>
+          <Form.Item
+            name="username"
+            rules={[{ required: true, message: '请输入用户名' }]}
+          >
             <Input prefix={<UserOutlined />} placeholder="用户名" />
           </Form.Item>
-          <Form.Item name="password" rules={[{ required: true, message: '请输入密码' }]}>
+          <Form.Item
+            name="password"
+            rules={[{ required: true, message: '请输入密码' }]}
+          >
             <Input.Password prefix={<LockOutlined />} placeholder="密码" />
           </Form.Item>
-          <Form.Item name="captchaCode" rules={[{ required: true, message: '请输入验证码' }]}>
+          <Form.Item
+            name="captchaCode"
+            rules={[{ required: true, message: '请输入验证码' }]}
+          >
             <Input
               prefix={<SafetyOutlined />}
               placeholder="验证码"
               suffix={
                 <div
                   onClick={refreshCaptcha}
-                  style={{ height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  style={{
+                    height: 32,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                  }}
                   title="点击刷新"
                   dangerouslySetInnerHTML={{ __html: captchaSvg }}
                 />
@@ -102,7 +127,7 @@ const LoginPage = () => {
             />
           </Form.Item>
           <Form.Item name="remember" valuePropName="checked">
-            <Checkbox>记住密码</Checkbox>
+            <Checkbox>记住用户名</Checkbox>
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" loading={loading} block>

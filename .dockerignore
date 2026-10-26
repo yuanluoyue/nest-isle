@@ -1,14 +1,21 @@
-node_modules
-dist
-build
+# 构建上下文瘦身：docker 的 pattern 是「相对上下文根」，裸写的 dist
+# 只匹配根目录，子目录必须用 **/ 前缀，否则 node_modules 会被整个塞进上下文。
+**/node_modules
+**/dist
+**/build
+**/*.tsbuildinfo
+
+# 密钥绝不进镜像
 .env
-.env.local
-.env.*.local
+.env.*
+!**/.env.example
+
 .git
+.github
 data
-logs
-*.tsbuildinfo
+**/logs
+coverage
 .DS_Store
 .vscode
 .idea
-coverage
+**/.tmp

@@ -1,6 +1,11 @@
-import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
+import {
+  Module,
+  type MiddlewareConsumer,
+  type NestModule,
+} from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import configuration from './config/configuration';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './modules/health/health.module';
@@ -8,9 +13,8 @@ import { AuthModule } from './core/auth/auth.module';
 import { JwtAuthGuard } from './core/auth/jwt-auth.guard';
 import { PermissionsGuard } from './core/auth/permissions.guard';
 import { CacheModule } from './core/cache/cache.module';
-import { LoggerModule } from './core/observability/logger/logger.module';
-import { MetricsModule } from './core/observability/metrics/metrics.module';
-import { TracingModule } from './core/observability/tracing/tracing.module';
+import { ObservabilityModule } from './core/observability/observability.module';
+import { RequestContextMiddleware } from './core/observability/request-context.middleware';
 import { QueueModule } from './core/queue/queue.module';
 import { StorageModule } from './core/storage/storage.module';
 import { AuthFeatureModule } from './modules/auth/auth.module';
@@ -22,7 +26,6 @@ import { AiModule } from './modules/ai/ai.module';
 import { FormFeatureModule } from './modules/form/form.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { SearchModule } from './modules/search/search.module';
-import { LoggerMiddleware } from './core/observability/logger/logger.middleware';
 
 @Module({
   imports: [
@@ -31,12 +34,20 @@ import { LoggerMiddleware } from './core/observability/logger/logger.middleware'
       load: [configuration],
       envFilePath: ['.env.local', '.env'],
     }),
+    // 全局基础限流；登录/注册在控制器上单独收紧
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          ttl: config.get<number>('throttle.ttlSeconds', 60) * 1000,
+          limit: config.get<number>('throttle.limit', 200),
+        },
+      ],
+    }),
     DatabaseModule,
     HealthModule,
     CacheModule,
-    LoggerModule,
-    MetricsModule,
-    TracingModule,
+    ObservabilityModule,
     QueueModule,
     StorageModule,
     AuthModule,
@@ -51,19 +62,14 @@ import { LoggerMiddleware } from './core/observability/logger/logger.middleware'
     SearchModule,
   ],
   providers: [
-    // 顺序很重要：先认证（JwtAuthGuard），后授权（PermissionsGuard）
-    {
-      provide: APP_GUARD,
-      useClass: JwtAuthGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: PermissionsGuard,
-    },
+    // 顺序即执行顺序：先限流，再认证，最后授权
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(LoggerMiddleware).forRoutes('*');
+    consumer.apply(RequestContextMiddleware).forRoutes('*');
   }
 }

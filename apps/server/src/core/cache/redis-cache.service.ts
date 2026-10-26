@@ -85,6 +85,10 @@ export class RedisCacheService extends CacheService implements OnModuleDestroy {
     await this.client.hdel(key, ...fields);
   }
 
+  async ping(): Promise<void> {
+    await this.client.ping();
+  }
+
   onModuleDestroy() {
     this.client.disconnect();
   }

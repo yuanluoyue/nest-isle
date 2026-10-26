@@ -13,7 +13,7 @@ interface AuthState {
   isAuthenticated: () => boolean;
 }
 
-const REMEMBER_KEY = 'remember_password';
+const REMEMBER_USERNAME_KEY = 'remember_username';
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -42,20 +42,21 @@ export const useAuthStore = create<AuthState>()(
   ),
 );
 
-export function saveRememberPassword(username: string, password: string) {
-  localStorage.setItem(REMEMBER_KEY, JSON.stringify({ username, password }));
+/**
+ * 只记住用户名。
+ *
+ * 旧实现把密码明文写进 localStorage（键名 remember_password），
+ * 任何一次 XSS 或共享电脑都能直接拿到密码，而且用户改密码后依然留在本地。
+ * "记住登录"应该由 refreshToken 承担，不该复用一个密码。
+ */
+export function saveRememberedUsername(username: string): void {
+  localStorage.setItem(REMEMBER_USERNAME_KEY, username);
 }
 
-export function getRememberPassword(): { username: string; password: string } | null {
-  const data = localStorage.getItem(REMEMBER_KEY);
-  if (!data) return null;
-  try {
-    return JSON.parse(data);
-  } catch {
-    return null;
-  }
+export function getRememberedUsername(): string | null {
+  return localStorage.getItem(REMEMBER_USERNAME_KEY);
 }
 
-export function clearRememberPassword() {
-  localStorage.removeItem(REMEMBER_KEY);
+export function clearRememberedUsername(): void {
+  localStorage.removeItem(REMEMBER_USERNAME_KEY);
 }

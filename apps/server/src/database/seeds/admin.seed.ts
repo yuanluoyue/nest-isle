@@ -3,18 +3,16 @@ import postgres from 'postgres';
 import * as schema from '../schema';
 import { eq } from 'drizzle-orm';
 import { hashSync } from 'bcryptjs';
-import * as dotenv from 'dotenv';
-import * as path from 'path';
+import configuration from '../../config/configuration';
+import {
+  ADMIN_ROLE_CODE,
+  DEFAULT_ADMIN_USERNAME,
+  DEFAULT_MEMBER_ROLE_CODE,
+} from '../../config/app.constants';
 
-// 加载 server 目录下的 .env
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
-
-const APP_NAME = process.env.APP_NAME ?? 'nest-isle';
-const toSnakeCase = (s: string) => s.replace(/-/g, '_');
-
-const connectionString = `postgresql://${process.env.DB_USER ?? 'postgres'}:${process.env.DB_PASSWORD ?? 'postgres'}@${process.env.DB_HOST ?? 'localhost'}:${process.env.DB_PORT ?? 5432}/${process.env.DB_NAME ?? toSnakeCase(APP_NAME)}`;
-
-async function seed() {
+export async function seed() {
+  const dbConfig = configuration().database;
+  const connectionString = `postgresql://${dbConfig.user}:${dbConfig.password}@${dbConfig.host}:${dbConfig.port}/${dbConfig.name}`;
   const client = postgres(connectionString);
   const db = drizzle(client, { schema });
 
@@ -37,14 +35,14 @@ async function seed() {
 
   // 幂等：查找或创建角色
   let role = await db.query.sysRole.findFirst({
-    where: eq(schema.sysRole.code, 'admin'),
+    where: eq(schema.sysRole.code, ADMIN_ROLE_CODE),
   });
   if (!role) {
     const [created] = await db
       .insert(schema.sysRole)
       .values({
         name: '超级管理员',
-        code: 'admin',
+        code: ADMIN_ROLE_CODE,
         sort: 0,
         status: 0,
       })
@@ -53,15 +51,33 @@ async function seed() {
     console.log('Created role: admin');
   }
 
+  // 幂等：C 端注册用户的默认角色（不分配任何后台菜单）
+  let memberRole = await db.query.sysRole.findFirst({
+    where: eq(schema.sysRole.code, DEFAULT_MEMBER_ROLE_CODE),
+  });
+  if (!memberRole) {
+    const [created] = await db
+      .insert(schema.sysRole)
+      .values({
+        name: '普通用户',
+        code: DEFAULT_MEMBER_ROLE_CODE,
+        sort: 10,
+        status: 0,
+      })
+      .returning();
+    memberRole = created;
+    console.log(`Created role: ${DEFAULT_MEMBER_ROLE_CODE}`);
+  }
+
   // 幂等：查找或创建管理员账号
   let admin = await db.query.sysUser.findFirst({
-    where: eq(schema.sysUser.username, 'admin'),
+    where: eq(schema.sysUser.username, DEFAULT_ADMIN_USERNAME),
   });
   if (!admin) {
     const [created] = await db
       .insert(schema.sysUser)
       .values({
-        username: 'admin',
+        username: DEFAULT_ADMIN_USERNAME,
         password: hashSync('123456', 10),
         nickname: '超级管理员',
         gender: 0,
@@ -1082,8 +1098,3 @@ Schema 格式要求：
   console.log('Seed completed');
   await client.end();
 }
-
-seed().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});

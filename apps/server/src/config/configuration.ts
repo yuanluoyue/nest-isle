@@ -1,40 +1,161 @@
-// kebab-case → snake_case
-const toSnakeCase = (s: string) => s.replace(/-/g, '_');
+import { APP_NAME, APP_TITLE, DB_NAME, STORAGE_BUCKET } from './app.constants';
+
+/**
+ * 配置分三类，别混：
+ *   ① 业务常量   → app.constants.ts（写死，改代码即改）
+ *   ② 连接信息   → env，生产缺失直接崩（required）
+ *   ③ 运行时可变 → sys_config 表（后台维护）
+ *
+ * 这里只处理 ②。所有键统一 camelCase 嵌套，
+ * 不再出现「驼峰键 + 原始大写 env 名」两套命名并存的情况。
+ */
+
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+const isProduction = () => process.env.NODE_ENV === 'production';
+
+function str(key: string, fallback: string): string {
+  const value = process.env[key];
+  return value === undefined || value.trim() === '' ? fallback : value;
+}
+
+function int(key: string, fallback: number): number {
+  const raw = process.env[key];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (Number.isNaN(parsed)) {
+    throw new ConfigError(
+      `Environment variable ${key} must be an integer, got "${raw}"`,
+    );
+  }
+  return parsed;
+}
+
+function bool(key: string, fallback: boolean): boolean {
+  const raw = process.env[key];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(raw.trim().toLowerCase());
+}
+
+function num(key: string, fallback: number): number {
+  const raw = process.env[key];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const parsed = Number(raw);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+/**
+ * 生产必填；仅开发环境允许兜底。
+ * 生产缺 key 时直接抛错阻止启动 —— 宁可起不来，也别带公开默认值对外服务。
+ */
+function required(key: string, devFallback: string): string {
+  const value = process.env[key];
+  if (value !== undefined && value.trim() !== '') {
+    if (isProduction() && value.length < 16) {
+      throw new ConfigError(
+        `Environment variable ${key} must be at least 16 chars in production`,
+      );
+    }
+    return value;
+  }
+  if (isProduction()) {
+    throw new ConfigError(
+      `Missing required environment variable: ${key}. Refusing to start in production.`,
+    );
+  }
+  return devFallback;
+}
+
+function list(key: string, fallback: string[]): string[] {
+  const raw = process.env[key];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  return raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export type ObservabilityMode = 'none' | 'stdout' | 'otel';
+
+function observabilityMode(): ObservabilityMode {
+  const raw = str('OBSERVABILITY', 'stdout').toLowerCase();
+  if (raw === 'none' || raw === 'stdout' || raw === 'otel') return raw;
+  throw new ConfigError(
+    `OBSERVABILITY must be one of: none | stdout | otel, got "${raw}"`,
+  );
+}
 
 export default () => {
-  const APP_NAME = process.env.APP_NAME ?? 'nest-isle';
-
   return {
     appName: APP_NAME,
-    port: parseInt(process.env.PORT ?? '3000', 10),
+    appTitle: APP_TITLE,
+    env: str('NODE_ENV', 'development'),
+    port: int('PORT', 3000),
+    /** 允许的前端来源，逗号分隔 */
+    corsOrigins: list('CORS_ORIGINS', [
+      'http://localhost:5173',
+      'http://localhost:5174',
+    ]),
     database: {
-      host: process.env.DB_HOST ?? 'localhost',
-      port: parseInt(process.env.DB_PORT ?? '5432', 10),
-      name: process.env.DB_NAME ?? toSnakeCase(APP_NAME),
-      user: process.env.DB_USER ?? 'postgres',
-      password: process.env.DB_PASSWORD ?? 'postgres',
+      host: str('DB_HOST', 'localhost'),
+      port: int('DB_PORT', 5432),
+      // 显式默认值，不再由 APP_NAME 派生
+      name: str('DB_NAME', DB_NAME),
+      user: str('DB_USER', 'postgres'),
+      password: str('DB_PASSWORD', 'postgres'),
     },
     jwt: {
-      secret: process.env.JWT_SECRET ?? `${APP_NAME}-secret`,
-      expiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+      secret: required('JWT_SECRET', 'dev-only-insecure-secret-change-me'),
+      expiresIn: str('JWT_EXPIRES_IN', '7d'),
+      refreshExpiresIn: str('JWT_REFRESH_EXPIRES_IN', '30d'),
     },
     minio: {
-      endpoint: process.env.MINIO_ENDPOINT ?? 'localhost',
-      port: parseInt(process.env.MINIO_PORT ?? '9000', 10),
-      accessKey: process.env.MINIO_ACCESS_KEY ?? 'minioadmin',
-      secretKey: process.env.MINIO_SECRET_KEY ?? 'minioadmin',
-      useSSL: process.env.MINIO_USE_SSL === 'true',
-      bucket: process.env.MINIO_BUCKET ?? APP_NAME,
-      publicUrl: process.env.MINIO_PUBLIC_URL ?? 'http://localhost:9000',
+      endpoint: str('MINIO_ENDPOINT', 'localhost'),
+      port: int('MINIO_PORT', 9000),
+      accessKey: str('MINIO_ACCESS_KEY', 'minioadmin'),
+      secretKey: str('MINIO_SECRET_KEY', 'minioadmin'),
+      useSSL: bool('MINIO_USE_SSL', false),
+      bucket: str('MINIO_BUCKET', STORAGE_BUCKET),
+      publicUrl: str('MINIO_PUBLIC_URL', 'http://localhost:9000'),
     },
     redis: {
-      host: process.env.REDIS_HOST ?? 'localhost',
-      port: parseInt(process.env.REDIS_PORT ?? '6379', 10),
-      password: process.env.REDIS_PASSWORD ?? '',
-      db: parseInt(process.env.REDIS_DB ?? '0', 10),
+      host: str('REDIS_HOST', 'localhost'),
+      port: int('REDIS_PORT', 6379),
+      password: str('REDIS_PASSWORD', ''),
+      db: int('REDIS_DB', 0),
     },
-    metricsEnabled: process.env.METRICS_ENABLED === 'true',
-    tracingEnabled: process.env.TRACING_ENABLED === 'true',
-    otlpEndpoint: process.env.OTLP_ENDPOINT ?? 'http://localhost:4318',
+    /** 启动时执行迁移 / 种子（容器 entrypoint 打开） */
+    bootstrap: {
+      runMigrations: bool('RUN_MIGRATIONS', false),
+      runSeed: bool('RUN_SEED', false),
+    },
+    observability: {
+      mode: observabilityMode(),
+      serviceName: str('OTEL_SERVICE_NAME', APP_NAME),
+      otlpEndpoint: str('OTEL_EXPORTER_OTLP_ENDPOINT', 'http://localhost:4318'),
+      sampleRatio: num('OTEL_TRACES_SAMPLER_ARG', 0.1),
+      logPretty: bool('LOG_PRETTY', !isProduction()),
+      logToFile: bool('LOG_TO_FILE', false),
+    },
+    /** 表单 API 数据源 SSRF 防护 */
+    datasource: {
+      allowedHosts: list('DATASOURCE_ALLOWED_HOSTS', []),
+      allowPrivateNetwork: bool('DATASOURCE_ALLOW_PRIVATE', false),
+    },
+    auth: {
+      /** true 时所有登录必须带验证码（C 端默认免验证码，靠限流兜底） */
+      requireCaptcha: bool('AUTH_REQUIRE_CAPTCHA', false),
+      /** 是否开放 C 端自助注册 */
+      allowRegistration: bool('AUTH_ALLOW_REGISTRATION', true),
+    },
+    throttle: {
+      ttlSeconds: int('THROTTLE_TTL', 60),
+      limit: int('THROTTLE_LIMIT', 200),
+    },
   };
 };

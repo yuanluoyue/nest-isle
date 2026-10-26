@@ -1,0 +1,165 @@
+import { Link, NavLink } from 'react-router-dom';
+import { BRAND } from '@/lib/config';
+import { useIsAuthed } from '@/stores/auth';
+import { ButtonLink } from './ui/Button';
+
+export function Logo({ className = '' }: { className?: string }) {
+  return (
+    <Link to="/" className={`flex items-center gap-2.5 ${className}`}>
+      <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">
+        N
+      </span>
+      <span className="text-[15px] font-semibold tracking-tight text-white">
+        {BRAND.name}
+      </span>
+    </Link>
+  );
+}
+
+const navItems = [
+  { to: '/', label: '首页' },
+  { to: '/pricing', label: '定价' },
+  { to: '/#features', label: '功能' },
+  { to: '/#faq', label: '常见问题' },
+];
+
+export function SiteHeader() {
+  const authed = useIsAuthed();
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-white/6 bg-ink-950/70 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+        <div className="flex items-center gap-8">
+          <Logo />
+          <nav className="hidden items-center gap-1 md:flex">
+            {navItems.map((item) => {
+              // 锚点链接不是页面，不要参与 NavLink 的 active 判定
+              if (item.to.includes('#')) {
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="rounded-lg px-3 py-2 text-sm text-slate-400 transition-colors hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                );
+              }
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    `rounded-lg px-3 py-2 text-sm transition-colors ${
+                      isActive ? 'text-white' : 'text-slate-400 hover:text-white'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {authed ? (
+            <ButtonLink to="/dashboard" size="sm">
+              进入控制台
+            </ButtonLink>
+          ) : (
+            <>
+              <ButtonLink to="/login" variant="ghost" size="sm">
+                登录
+              </ButtonLink>
+              <ButtonLink to="/register" size="sm">
+                免费开始
+              </ButtonLink>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-white/6 bg-ink-950">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-3">
+          <Logo />
+          <p className="max-w-xs text-sm leading-relaxed text-slate-500">
+            {BRAND.description}
+          </p>
+        </div>
+
+        <FooterColumn
+          title="产品"
+          links={[
+            { label: '功能', to: '/#features' },
+            { label: '定价', to: '/pricing' },
+            { label: '更新日志', to: '/' },
+          ]}
+        />
+        <FooterColumn
+          title="资源"
+          links={[
+            { label: '快速开始', to: '/' },
+            { label: 'API 文档', to: '/' },
+            { label: '状态页', to: '/' },
+          ]}
+        />
+
+        <div className="space-y-3 text-sm">
+          <p className="font-medium text-white">联系我们</p>
+          <a
+            href={`mailto:${BRAND.email}`}
+            className="block text-slate-500 transition hover:text-slate-300"
+          >
+            {BRAND.email}
+          </a>
+          <a
+            href={BRAND.github}
+            className="block text-slate-500 transition hover:text-slate-300"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+
+      <div className="border-t border-white/6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            © {new Date().getFullYear()} {BRAND.name}. All rights reserved.
+          </span>
+          <span>Built with NestJS · React · PostgreSQL</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: Array<{ label: string; to: string }>;
+}) {
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="font-medium text-white">{title}</p>
+      {links.map((link) => (
+        <Link
+          key={link.label}
+          to={link.to}
+          className="block text-slate-500 transition hover:text-slate-300"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  );
+}

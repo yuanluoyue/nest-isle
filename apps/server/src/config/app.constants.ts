@@ -1,0 +1,28 @@
+/**
+ * 应用常量（业务固定值）
+ *
+ * 改名 / 换品牌时只改这个文件即可，不要再用 env 派生。
+ * 为什么不用 `APP_NAME` 派生出 DB_NAME / JWT_SECRET / BUCKET：
+ *   1. 派生不会减少配置，只会把同一个事实变成 4 个来源，改名时无法判断谁跟着变；
+ *   2. 静默默认值是模板里最危险的模式（JWT_SECRET 默认可推导 == 密钥公开）；
+ *   3. 排障时要反推命名规则，比多写一行显式配置贵得多。
+ */
+export const APP_NAME = 'nest-isle';
+
+/** 展示名（登录页 / Swagger 标题） */
+export const APP_TITLE = 'Nest Isle';
+
+/** 数据库名，与 docker/docker-compose.yml 的 POSTGRES_DB 保持一致 */
+export const DB_NAME = 'nest_isle';
+
+/** 对象存储默认桶 */
+export const STORAGE_BUCKET = 'nest-isle';
+
+/** 种子数据里的管理员角色 code */
+export const ADMIN_ROLE_CODE = 'admin';
+
+/** 默认管理员账号（首次启动 seed 时创建） */
+export const DEFAULT_ADMIN_USERNAME = 'admin';
+
+/** C 端注册用户的默认角色 code */
+export const DEFAULT_MEMBER_ROLE_CODE = 'member';
