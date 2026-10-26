@@ -83,7 +83,7 @@ export class AuthService {
     if (captchaRequired || captchaProvided) {
       const ok =
         captchaProvided &&
-        (await this.captchaService.verify(dto.captchaId!, dto.captchaCode!));
+        (await this.captchaService.verify(dto.captchaId, dto.captchaCode));
       if (!ok) {
         await this.loginLogService.record({
           username: dto.username,
@@ -452,7 +452,8 @@ export class AuthService {
       const token = randomBytes(32).toString('hex');
       await this.cacheService.set(`pwd:reset:${token}`, user.id, 1800);
       await this.emailService.safeSend(
-        () => this.emailService.sendPasswordReset(user.email as string, token, 30),
+        () =>
+          this.emailService.sendPasswordReset(user.email as string, token, 30),
         `reset:${user.id}`,
       );
     }

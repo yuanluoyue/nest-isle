@@ -24,7 +24,9 @@ export const sysAffiliate = pgTable(
     /** 0=正常 1=已冻结 */
     status: integer('status').default(0).notNull(),
 
-    totalEarned: bigint('total_earned', { mode: 'number' }).default(0).notNull(),
+    totalEarned: bigint('total_earned', { mode: 'number' })
+      .default(0)
+      .notNull(),
     totalSettled: bigint('total_settled', { mode: 'number' })
       .default(0)
       .notNull(),
@@ -90,9 +92,6 @@ export const sysAffiliateCommission = pgTable(
   (t) => [
     // 一个订单只产生一条佣金，重放 webhook 不会重复记
     uniqueIndex('uniq_sys_affiliate_commission_order').on(t.orderId),
-    index('idx_sys_affiliate_commission_affiliate').on(
-      t.affiliateId,
-      t.status,
-    ),
+    index('idx_sys_affiliate_commission_affiliate').on(t.affiliateId, t.status),
   ],
 );

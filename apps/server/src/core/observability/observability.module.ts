@@ -41,7 +41,10 @@ export type ObservabilityMode = 'none' | 'stdout' | 'otel';
       provide: METRICS_PORT,
       inject: [ConfigService],
       useFactory: (config: ConfigService): MetricsPort => {
-        const mode = config.get<ObservabilityMode>('observability.mode', 'stdout');
+        const mode = config.get<ObservabilityMode>(
+          'observability.mode',
+          'stdout',
+        );
         if (mode === 'none') return new NoopMetrics();
         return new PrometheusMetrics(
           config.get<string>('observability.serviceName', 'nest-isle'),
@@ -52,7 +55,10 @@ export type ObservabilityMode = 'none' | 'stdout' | 'otel';
       provide: TRACER_PORT,
       inject: [ConfigService],
       useFactory: (config: ConfigService): TracerPort => {
-        const mode = config.get<ObservabilityMode>('observability.mode', 'stdout');
+        const mode = config.get<ObservabilityMode>(
+          'observability.mode',
+          'stdout',
+        );
         if (mode !== 'otel') return new NoopTracer();
         return new OtelTracer(
           config.get<string>('observability.serviceName', 'nest-isle'),

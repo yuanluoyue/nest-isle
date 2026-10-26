@@ -633,7 +633,8 @@ export interface AiProviderItem {
   name: string | null;
   type: string | null;
   baseUrl: string | null;
-  apiKey: string | null;
+  /** 后端不再下发 Key，只告诉你配没配 */
+  hasApiKey?: boolean;
   enabled: number | null;
   priority: number | null;
   remark: string | null;
@@ -1005,4 +1006,62 @@ export interface SearchHistoryItem {
   id: string;
   keyword: string;
   createdAt: string;
+}
+
+// ============ 套餐管理（运营） ============
+
+export interface PlanItem {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  /** 单位：分 */
+  priceMonthly: number;
+  /** 单位：分 */
+  priceYearly: number;
+  creditsPerCycle: number;
+  maxMembers: number;
+  features: string[] | null;
+  sort: number;
+  /** 0=上架 1=下架 */
+  status: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  /** 当前生效中的订阅数，列表里用来判断能不能删 */
+  activeSubscriptions: number;
+}
+
+export interface PlanListResult {
+  list: PlanItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PlanDetail extends PlanItem {
+  /** 历史订单数，有订单就不允许删除 */
+  orderCount: number;
+}
+
+export interface CreatePlanParams {
+  code: string;
+  name: string;
+  description?: string;
+  priceMonthly?: number;
+  priceYearly?: number;
+  creditsPerCycle?: number;
+  maxMembers?: number;
+  features?: string[];
+  sort?: number;
+  status?: number;
+}
+
+/** code 不参与更新：它已经写进历史订单和推广物料里 */
+export type UpdatePlanParams = Omit<Partial<CreatePlanParams>, 'code'>;
+
+export interface QueryPlanParams {
+  page?: number;
+  pageSize?: number;
+  keyword?: string;
+  status?: number;
 }

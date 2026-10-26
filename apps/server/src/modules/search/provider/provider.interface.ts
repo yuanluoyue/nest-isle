@@ -11,5 +11,9 @@ export interface SearchItem {
 
 export interface SearchProvider {
   readonly name: string;
-  search(keyword: string, userId: string, permissions: string[]): Promise<SearchItem[]>;
+  search(
+    keyword: string,
+    userId: string,
+    permissions: string[],
+  ): Promise<SearchItem[]>;
 }

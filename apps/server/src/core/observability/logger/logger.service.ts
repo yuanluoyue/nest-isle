@@ -3,7 +3,16 @@ import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { Logger } from 'winston';
 import { getContext, type RequestContext } from '../context/async-context';
 
-const SENSITIVE_KEYS = ['password', 'token', 'accesstoken', 'refreshtoken', 'apikey', 'secret', 'authorization', 'cookie'];
+const SENSITIVE_KEYS = [
+  'password',
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'apikey',
+  'secret',
+  'authorization',
+  'cookie',
+];
 
 function maskSensitive(data: unknown): unknown {
   if (!data || typeof data !== 'object') return data;

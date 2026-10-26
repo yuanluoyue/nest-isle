@@ -14,7 +14,11 @@ export class PromptProvider implements SearchProvider {
     return this.databaseService.db;
   }
 
-  async search(keyword: string, userId: string, permissions: string[]): Promise<SearchItem[]> {
+  async search(
+    keyword: string,
+    userId: string,
+    permissions: string[],
+  ): Promise<SearchItem[]> {
     if (!permissions.some((p) => p.startsWith('ai:prompt'))) return [];
 
     const prompts = await this.db.query.sysAiPrompt.findMany({
@@ -22,7 +26,7 @@ export class PromptProvider implements SearchProvider {
         or(
           ilike(sysAiPrompt.name, `%${keyword}%`),
           ilike(sysAiPrompt.code, `%${keyword}%`),
-        )!,
+        ),
       ),
       limit: 10,
       columns: {

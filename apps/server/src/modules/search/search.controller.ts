@@ -22,10 +22,7 @@ export class SearchController {
 
   @Get()
   @ApiOperation({ summary: '全局搜索' })
-  search(
-    @Query() query: SearchQueryDto,
-    @CurrentUser() user: { id: string },
-  ) {
+  search(@Query() query: SearchQueryDto, @CurrentUser() user: { id: string }) {
     return this.searchService.search(query.keyword, user.id, query.providers);
   }
 

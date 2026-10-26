@@ -4,6 +4,8 @@ import { BillingService } from './billing.service';
 import { BillingController } from './billing.controller';
 import { CreditService } from './credit/credit.service';
 import { AffiliateService } from './affiliate/affiliate.service';
+import { PlanService } from './plan/plan.service';
+import { PlanController } from './plan/plan.controller';
 
 /**
  * 订阅、额度、分销放同一个模块：它们共享同一笔「钱」的账，
@@ -11,8 +13,8 @@ import { AffiliateService } from './affiliate/affiliate.service';
  */
 @Module({
   imports: [DatabaseModule],
-  controllers: [BillingController],
-  providers: [BillingService, CreditService, AffiliateService],
-  exports: [BillingService, CreditService, AffiliateService],
+  controllers: [BillingController, PlanController],
+  providers: [BillingService, CreditService, AffiliateService, PlanService],
+  exports: [BillingService, CreditService, AffiliateService, PlanService],
 })
 export class BillingModule {}

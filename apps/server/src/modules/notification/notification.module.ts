@@ -19,7 +19,7 @@ import { GatewayModule } from '../../core/gateway/gateway.module';
   exports: [NotificationService],
 })
 export class NotificationModule implements OnModuleInit {
-  constructor(private notificationConsumer: NotificationConsumer) { }
+  constructor(private notificationConsumer: NotificationConsumer) {}
 
   onModuleInit() {
     this.notificationConsumer.register();

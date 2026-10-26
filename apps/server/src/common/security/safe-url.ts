@@ -50,10 +50,7 @@ function isPrivateAddress(ip: string): boolean {
  * 说明：这里做的是字面量校验，不防 DNS rebinding（域名解析后才指向内网）。
  * 需要更强防护时，接一层固定出口代理或 egress 策略。
  */
-export function assertSafeRemoteUrl(
-  raw: string,
-  options: SafeUrlOptions,
-): URL {
+export function assertSafeRemoteUrl(raw: string, options: SafeUrlOptions): URL {
   let url: URL;
   try {
     url = new URL(raw);
@@ -62,7 +59,9 @@ export function assertSafeRemoteUrl(
   }
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new BadRequestException(`数据源仅支持 http/https，收到 ${url.protocol}`);
+    throw new BadRequestException(
+      `数据源仅支持 http/https，收到 ${url.protocol}`,
+    );
   }
 
   // IPv6 在 URL 里是带方括号的（[::1]），isIP 认不出来，先剥掉

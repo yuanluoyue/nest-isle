@@ -35,8 +35,6 @@ export class SearchHistoryService {
   }
 
   async removeHistoryItem(id: string, userId: string) {
-    await this.db
-      .delete(sysSearchHistory)
-      .where(eq(sysSearchHistory.id, id));
+    await this.db.delete(sysSearchHistory).where(eq(sysSearchHistory.id, id));
   }
 }

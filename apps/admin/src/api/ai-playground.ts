@@ -40,16 +40,23 @@ export const streamChat = async (
     }
 
     const decoder = new TextDecoder();
+    // SSE 的一条事件是一行 `data: {...}`，但网络分片可能把一个 JSON 劈成两半。
+    // 必须按空行切事件并保留残余，否则会丢字（表现为回答中间突然少几个字）。
+    let buffer = '';
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      const text = decoder.decode(value, { stream: true });
-      const lines = text.split('\n');
+      buffer += decoder.decode(value, { stream: true });
 
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
+      const events = buffer.split('\n\n');
+      // 最后一段可能是不完整的事件，留到下一次拼接
+      buffer = events.pop() ?? '';
+
+      for (const event of events) {
+        for (const line of event.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
           const data = line.slice(6).trim();
           if (data === '[DONE]') {
             onDone();
@@ -65,7 +72,7 @@ export const streamChat = async (
               onChunk(parsed.content);
             }
           } catch {
-            // ignore parse errors for partial chunks
+            // 单条事件解析失败不该中断整段输出
           }
         }
       }

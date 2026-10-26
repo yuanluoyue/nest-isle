@@ -38,10 +38,7 @@ export class VersionService {
         },
         orderBy: [desc(sysFormVersion.version)],
       }),
-      this.db
-        .select({ total: count() })
-        .from(sysFormVersion)
-        .where(where),
+      this.db.select({ total: count() }).from(sysFormVersion).where(where),
     ]);
 
     return {

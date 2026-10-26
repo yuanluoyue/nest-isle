@@ -8,7 +8,10 @@ export interface SpanIds {
 export interface SpanHandle {
   ids: SpanIds;
   /** 标记成功 / 失败并结束 span */
-  end(status: 'ok' | 'error', attributes?: Record<string, string | number>): void;
+  end(
+    status: 'ok' | 'error',
+    attributes?: Record<string, string | number>,
+  ): void;
 }
 
 /**

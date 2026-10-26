@@ -6,7 +6,12 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { eq, and, isNull, ilike, inArray, count } from 'drizzle-orm';
-import { sysUser, sysUserRole, sysRole, sysDept } from '../../../database/schema';
+import {
+  sysUser,
+  sysUserRole,
+  sysRole,
+  sysDept,
+} from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { DataScopeService } from '../../../core/auth/data-scope.service';
 import { DefaultDeptService } from '../dept/default-dept.service';
@@ -54,7 +59,9 @@ export class UserService {
       if (includeChildDept) {
         const subtree = await this.dataScope.deptSubtree(deptId);
         conditions.push(
-          subtree.length ? inArray(sysUser.deptId, subtree) : isNull(sysUser.id),
+          subtree.length
+            ? inArray(sysUser.deptId, subtree)
+            : isNull(sysUser.id),
         );
       } else {
         conditions.push(eq(sysUser.deptId, deptId));

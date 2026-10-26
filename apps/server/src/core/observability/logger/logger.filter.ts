@@ -1,4 +1,10 @@
-import { Catch, ExceptionFilter, ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Catch,
+  ExceptionFilter,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { LoggerService } from './logger.service';
 import { getContext } from '../context/async-context';
 
@@ -21,7 +27,10 @@ export class LogExceptionFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       code = exception.getStatus();
       const res = exception.getResponse();
-      message = typeof res === 'string' ? res : (res as any).message ?? exception.message;
+      message =
+        typeof res === 'string'
+          ? res
+          : ((res as any).message ?? exception.message);
     } else if (exception instanceof Error) {
       message = exception.message;
     }

@@ -35,8 +35,6 @@ export const sysDept = pgTable(
     index('idx_sys_dept_parent_id').on(t.parentId),
     index('idx_sys_dept_status_deleted').on(t.status, t.deletedAt),
     // 默认部门按 code 定位；软删除后允许复用 code，与 sys_user 的处理保持一致
-    uniqueIndex('uniq_sys_dept_code')
-      .on(t.code)
-      .where(isNull(t.deletedAt)),
+    uniqueIndex('uniq_sys_dept_code').on(t.code).where(isNull(t.deletedAt)),
   ],
 );

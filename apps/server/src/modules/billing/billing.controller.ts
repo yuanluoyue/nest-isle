@@ -116,7 +116,10 @@ export class BillingController {
   @ApiOperation({
     summary: '模拟支付成功（仅非生产 + mock 通道，生产环境返回 404）',
   })
-  mockPay(@CurrentUser() user: { id: string }, @Param('orderNo') orderNo: string) {
+  mockPay(
+    @CurrentUser() user: { id: string },
+    @Param('orderNo') orderNo: string,
+  ) {
     return this.billingService.mockPay(user.id, orderNo);
   }
 }

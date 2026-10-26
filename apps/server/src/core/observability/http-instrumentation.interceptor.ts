@@ -10,20 +10,27 @@ import { type Observable, tap } from 'rxjs';
 import { LoggerService } from './logger/logger.service';
 import { setContext } from './context/async-context';
 import { METRICS_PORT, type MetricsPort } from './ports/metrics.port';
-import { TRACER_PORT, type TracerPort, type SpanHandle } from './ports/tracer.port';
+import {
+  TRACER_PORT,
+  type TracerPort,
+  type SpanHandle,
+} from './ports/tracer.port';
 import type { AuthenticatedRequest } from '../../types/auth-request';
 
 /** 不采集 access log / 指标 / span 的路径 */
 const SKIP_PATHS = ['/metrics', '/health'];
 
 function shouldSkip(url: string): boolean {
-  return SKIP_PATHS.some((prefix) => url.startsWith(prefix) || url.includes(prefix));
+  return SKIP_PATHS.some(
+    (prefix) => url.startsWith(prefix) || url.includes(prefix),
+  );
 }
 
 /** Fastify: request.routeOptions.url => /api/v1/user/:id（避免高基数标签） */
 function getRoutePattern(request: AuthenticatedRequest): string {
-  const routeOptions = (request as unknown as { routeOptions?: { url?: string } })
-    .routeOptions;
+  const routeOptions = (
+    request as unknown as { routeOptions?: { url?: string } }
+  ).routeOptions;
   return routeOptions?.url ?? (request.url ?? '/').split('?')[0];
 }
 
@@ -65,7 +72,9 @@ export class HttpInstrumentationInterceptor implements NestInterceptor {
       setContext({
         traceId: span.ids.traceId,
         spanId: span.ids.spanId,
-        ...(span.ids.parentSpanId ? { parentSpanId: span.ids.parentSpanId } : {}),
+        ...(span.ids.parentSpanId
+          ? { parentSpanId: span.ids.parentSpanId }
+          : {}),
       });
     }
 

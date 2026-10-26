@@ -97,7 +97,8 @@ const ProviderPage = () => {
       name: record.name ?? '',
       type: record.type ?? '',
       baseUrl: record.baseUrl ?? '',
-      apiKey: record.apiKey ?? '',
+      // 后端不再下发 Key，留空即「保持原值」
+      apiKey: '',
       enabled: record.enabled ?? 0,
       priority: record.priority ?? 0,
       remark: record.remark ?? '',
@@ -304,8 +305,20 @@ const ProviderPage = () => {
           <Form.Item name="baseUrl" label="Base URL">
             <Input placeholder="请输入 Base URL" />
           </Form.Item>
-          <Form.Item name="apiKey" label="API Key">
-            <Input.Password placeholder="请输入 API Key" />
+          <Form.Item
+            name="apiKey"
+            label="API Key"
+            extra={
+              editRecord
+                ? editRecord.hasApiKey
+                  ? '已配置密钥，留空表示不修改'
+                  : '当前未配置密钥'
+                : undefined
+            }
+          >
+            <Input.Password
+              placeholder={editRecord ? '留空则不修改' : '请输入 API Key'}
+            />
           </Form.Item>
           <Row gutter={16}>
             <Col span={8}>

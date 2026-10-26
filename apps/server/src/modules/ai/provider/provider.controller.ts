@@ -33,10 +33,10 @@ export class ProviderController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: '获取Provider详情' })
+  @ApiOperation({ summary: '获取Provider详情（不含 API Key）' })
   @RequirePermission('ai:provider:list')
   findOne(@Param('id') id: string) {
-    return this.providerService.findOne(id);
+    return this.providerService.findOneForAdmin(id);
   }
 
   @Post()

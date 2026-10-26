@@ -29,9 +29,7 @@ async function bootstrap() {
 
   // ① 先把库准备好（RUN_MIGRATIONS / RUN_SEED 控制），否则应用会带着空库启动
   try {
-    await bootstrapDatabase((message) =>
-      console.log(`[bootstrap] ${message}`),
-    );
+    await bootstrapDatabase((message) => console.log(`[bootstrap] ${message}`));
   } catch (error) {
     console.error('[bootstrap] database bootstrap failed:', error);
     process.exit(1);

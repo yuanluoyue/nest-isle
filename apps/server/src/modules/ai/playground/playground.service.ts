@@ -7,7 +7,7 @@ import { ModelService } from '../model/model.service';
 import { createAiClient } from '../utils/create-ai-client';
 import { LoggerService } from '../../../core/observability/logger/logger.service';
 import { CreditService } from '../../billing/credit/credit.service';
-import { CREDITS_PER_1K_TOKENS } from '../../../config/app.constants';
+import { creditsForTokens } from '../../../config/app.constants';
 
 @Injectable()
 export class PlaygroundService {
@@ -88,7 +88,7 @@ export class PlaygroundService {
       } finally {
         const duration = Date.now() - startTime;
 
-        this.logger.info({
+        logger.info({
           action: 'StreamEnd',
           message: 'AI stream end',
           data: { model: model.name, duration, totalTokens },
@@ -124,10 +124,7 @@ export class PlaygroundService {
 
           // 按 token 扣额度。余额不足或未开通额度只记警告，不打断已经吐给用户的流，
           // 否则用户会看到「回答到一半突然报错」。
-          const cost = Math.max(
-            1,
-            Math.ceil(totalTokens / 1000) * CREDITS_PER_1K_TOKENS,
-          );
+          const cost = creditsForTokens(totalTokens);
           await creditService
             .deduct(userId, cost, {
               type: 'consume',

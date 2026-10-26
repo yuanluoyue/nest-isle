@@ -38,7 +38,8 @@ export class CreateRoleDto {
   status?: number;
 
   @ApiPropertyOptional({
-    description: '数据范围 1=全部 2=自定义部门 3=本部门 4=本部门及以下 5=仅本人',
+    description:
+      '数据范围 1=全部 2=自定义部门 3=本部门 4=本部门及以下 5=仅本人',
     example: 1,
   })
   @IsInt()

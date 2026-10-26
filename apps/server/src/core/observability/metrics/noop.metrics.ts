@@ -4,9 +4,17 @@ import type { MetricLabels, MetricsPort } from '../ports/metrics.port';
 export class NoopMetrics implements MetricsPort {
   readonly enabled = false;
 
-  incrementCounter(_name: string, _labels?: MetricLabels, _value?: number): void {}
+  incrementCounter(
+    _name: string,
+    _labels?: MetricLabels,
+    _value?: number,
+  ): void {}
 
-  observeHistogram(_name: string, _value: number, _labels?: MetricLabels): void {}
+  observeHistogram(
+    _name: string,
+    _value: number,
+    _labels?: MetricLabels,
+  ): void {}
 
   setGauge(_name: string, _value: number, _labels?: MetricLabels): void {}
 

@@ -14,12 +14,19 @@ export class MenuProvider implements SearchProvider {
     return this.databaseService.db;
   }
 
-  async search(keyword: string, userId: string, permissions: string[]): Promise<SearchItem[]> {
+  async search(
+    keyword: string,
+    userId: string,
+    permissions: string[],
+  ): Promise<SearchItem[]> {
     if (!permissions.some((p) => p.startsWith('system:menu'))) return [];
 
     const conditions: SQL[] = [
       isNull(sysMenu.deletedAt),
-      or(ilike(sysMenu.name, `%${keyword}%`), ilike(sysMenu.path, `%${keyword}%`))!,
+      or(
+        ilike(sysMenu.name, `%${keyword}%`),
+        ilike(sysMenu.path, `%${keyword}%`),
+      )!,
     ];
 
     const menus = await this.db.query.sysMenu.findMany({

@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { type PgColumn } from 'drizzle-orm/pg-core';
 import { DatabaseService } from '../../database/database.service';
-import { sysDept, sysUser, sysUserRole, sysRoleDept } from '../../database/schema';
+import {
+  sysDept,
+  sysUser,
+  sysUserRole,
+  sysRoleDept,
+} from '../../database/schema';
 
 /** 数据范围档位，与 sys_role.data_scope 一一对应 */
 export enum DataScopeLevel {
@@ -112,10 +117,7 @@ export class DataScopeService {
     if (scope.kind === 'all') return undefined;
 
     if (scope.kind === 'dept') {
-      return or(
-        inArray(sysUser.deptId, scope.deptIds),
-        eq(sysUser.id, userId),
-      ) as SQL;
+      return or(inArray(sysUser.deptId, scope.deptIds), eq(sysUser.id, userId));
     }
 
     return eq(sysUser.id, userId);

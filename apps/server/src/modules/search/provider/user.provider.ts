@@ -14,7 +14,11 @@ export class UserProvider implements SearchProvider {
     return this.databaseService.db;
   }
 
-  async search(keyword: string, userId: string, permissions: string[]): Promise<SearchItem[]> {
+  async search(
+    keyword: string,
+    userId: string,
+    permissions: string[],
+  ): Promise<SearchItem[]> {
     if (!permissions.some((p) => p.startsWith('system:user'))) return [];
 
     const conditions: SQL[] = [

@@ -70,7 +70,9 @@ export interface TraceParent {
  * 解析 W3C traceparent header
  * 格式: 00-<traceId(32hex)>-<spanId(16hex)>-<flags(2hex)>
  */
-export function parseTraceparent(header: string | string[] | undefined): TraceParent | null {
+export function parseTraceparent(
+  header: string | string[] | undefined,
+): TraceParent | null {
   if (!header || Array.isArray(header)) return null;
   const parts = header.trim().split('-');
   if (parts.length !== 4) return null;
@@ -80,7 +82,8 @@ export function parseTraceparent(header: string | string[] | undefined): TracePa
   const hex16 = /^[0-9a-f]{16}$/i;
   const hex2 = /^[0-9a-f]{2}$/i;
 
-  if (!hex32.test(traceId) || !hex16.test(spanId) || !hex2.test(flags)) return null;
+  if (!hex32.test(traceId) || !hex16.test(spanId) || !hex2.test(flags))
+    return null;
   // 全零 traceId / spanId 非法
   if (traceId === '00000000000000000000000000000000') return null;
   if (spanId === '0000000000000000') return null;
@@ -99,7 +102,11 @@ export function generateSpanId(): string {
 }
 
 /** 格式化 W3C traceparent header */
-export function formatTraceparent(traceId: string, spanId: string, flags = '00'): string {
+export function formatTraceparent(
+  traceId: string,
+  spanId: string,
+  flags = '00',
+): string {
   return `00-${traceId}-${spanId}-${flags}`;
 }
 

@@ -50,7 +50,9 @@ export class AuthController {
   @Post('login')
   @Public()
   @Throttle(AUTH_THROTTLE)
-  @ApiOperation({ summary: '用户登录（验证码可选，建议生产开启 AUTH_REQUIRE_CAPTCHA）' })
+  @ApiOperation({
+    summary: '用户登录（验证码可选，建议生产开启 AUTH_REQUIRE_CAPTCHA）',
+  })
   login(@Body() dto: LoginDto, @Req() req: AuthenticatedRequest) {
     return this.authService.login(dto, this.requestContext(req));
   }
@@ -158,4 +160,3 @@ export class AuthController {
     };
   }
 }
-

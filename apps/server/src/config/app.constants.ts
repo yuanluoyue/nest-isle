@@ -34,6 +34,18 @@ export const DEFAULT_MEMBER_ROLE_CODE = 'member';
 export const CREDITS_PER_1K_TOKENS = 1;
 
 /**
+ * 把一次调用的 token 数换算成额度消耗。
+ *
+ * 向上取整 + 至少扣 1：否则短对话（<1000 token）全部免费，
+ * 刷接口的成本会全部落在自己身上。所有调用 AI 的入口都必须走这里，
+ * 免得哪天有人补一个新入口忘了扣费。
+ */
+export function creditsForTokens(totalTokens: number): number {
+  const tokens = Number.isFinite(totalTokens) ? Math.max(0, totalTokens) : 0;
+  return Math.max(1, Math.ceil(tokens / 1000) * CREDITS_PER_1K_TOKENS);
+}
+
+/**
  * 默认部门（根部门）的稳定标识。
  *
  * 为什么用 code 而不是名字：部门名是给用户看的，随时会被改（「总公司」→「总部」）；

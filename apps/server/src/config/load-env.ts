@@ -10,7 +10,9 @@ import * as path from 'path';
 export function loadEnv(): void {
   if (process.env.NODE_ENV === 'production') return;
   dotenv.config({
-    path: ['.env.local', '.env'].map((file) => path.resolve(process.cwd(), file)),
+    path: ['.env.local', '.env'].map((file) =>
+      path.resolve(process.cwd(), file),
+    ),
     override: true,
     quiet: true,
   });

@@ -163,9 +163,7 @@ export class DatasourceService {
           // SSRF 防护：仅允许白名单域名 / 拒绝内网与 metadata 地址
           const safeUrl = assertSafeRemoteUrl(url, {
             allowedHosts:
-              this.configService.get<string[]>(
-                'datasource.allowedHosts',
-              ) ?? [],
+              this.configService.get<string[]>('datasource.allowedHosts') ?? [],
             allowPrivateNetwork:
               this.configService.get<boolean>(
                 'datasource.allowPrivateNetwork',
@@ -220,10 +218,7 @@ export class DatasourceService {
         limit: pageSize,
         offset,
       }),
-      this.db
-        .select({ total: count() })
-        .from(sysFormDatasource)
-        .where(where),
+      this.db.select({ total: count() }).from(sysFormDatasource).where(where),
     ]);
 
     return {

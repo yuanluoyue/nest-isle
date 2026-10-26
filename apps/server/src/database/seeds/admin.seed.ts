@@ -1073,6 +1073,76 @@ export async function seed() {
     }
   }
 
+  // 运营管理目录（套餐、订单、分销都归这里）
+  let opsMenu = await db.query.sysMenu.findFirst({
+    where: eq(schema.sysMenu.name, '运营管理'),
+  });
+  if (!opsMenu) {
+    const [created] = await db
+      .insert(schema.sysMenu)
+      .values({
+        name: '运营管理',
+        type: 0,
+        path: '/ops',
+        icon: 'ShoppingOutlined',
+        sort: 5,
+        visible: 0,
+        status: 0,
+      })
+      .returning();
+    opsMenu = created;
+    console.log('Created menu: 运营管理');
+  }
+
+  // 套餐管理菜单
+  let opsPlanMenu = await db.query.sysMenu.findFirst({
+    where: eq(schema.sysMenu.name, '套餐管理'),
+  });
+  if (!opsPlanMenu) {
+    const [created] = await db
+      .insert(schema.sysMenu)
+      .values({
+        parentId: opsMenu.id,
+        name: '套餐管理',
+        type: 1,
+        path: '/ops/plan',
+        component: 'ops/plan',
+        permission: 'billing:plan:list',
+        icon: 'TagOutlined',
+        sort: 1,
+        visible: 0,
+        status: 0,
+      })
+      .returning();
+    opsPlanMenu = created;
+    console.log('Created menu: 套餐管理');
+  }
+
+  // 套餐管理按钮权限
+  const opsPlanButtons = [
+    { name: '套餐新增', permission: 'billing:plan:create', sort: 1 },
+    { name: '套餐编辑', permission: 'billing:plan:update', sort: 2 },
+    { name: '套餐删除', permission: 'billing:plan:delete', sort: 3 },
+  ];
+
+  for (const btn of opsPlanButtons) {
+    const existing = await db.query.sysMenu.findFirst({
+      where: eq(schema.sysMenu.permission, btn.permission),
+    });
+    if (!existing) {
+      await db.insert(schema.sysMenu).values({
+        parentId: opsPlanMenu.id,
+        name: btn.name,
+        type: 2,
+        permission: btn.permission,
+        sort: btn.sort,
+        visible: 0,
+        status: 0,
+      });
+      console.log(`Created button: ${btn.name}`);
+    }
+  }
+
   // ============ AI Prompt 数据 ============
   const aiPrompts = [
     {

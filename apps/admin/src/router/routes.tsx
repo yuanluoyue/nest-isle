@@ -32,6 +32,7 @@ const AiModelPage = React.lazy(() => import('../pages/ai/model'));
 const AiPlaygroundPage = React.lazy(() => import('../pages/ai/playground'));
 const AiPromptPage = React.lazy(() => import('../pages/ai/prompt'));
 const AiLogPage = React.lazy(() => import('../pages/ai/log'));
+const PlanPage = React.lazy(() => import('../pages/ops/plan'));
 const FormDesignPage = React.lazy(() => import('../pages/form/design'));
 const FormDesignerPage = React.lazy(() => import('../pages/form/design/designer'));
 const FormRecordPage = React.lazy(() => import('../pages/form/record'));
@@ -92,6 +93,10 @@ export const routeObjects: RouteObject[] = [
           { path: 'prompt', element: LazyLoad(AiPromptPage) },
           { path: 'log', element: LazyLoad(AiLogPage) },
         ],
+      },
+      {
+        path: 'ops',
+        children: [{ path: 'plan', element: LazyLoad(PlanPage) }],
       },
       {
         path: 'form',

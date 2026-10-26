@@ -128,10 +128,7 @@ export class DeptService {
 
     if (dto.code && dto.code !== target.code) {
       const codeTaken = await this.db.query.sysDept.findFirst({
-        where: and(
-          eq(sysDept.code, dto.code),
-          isNull(sysDept.deletedAt),
-        ),
+        where: and(eq(sysDept.code, dto.code), isNull(sysDept.deletedAt)),
         columns: { id: true },
       });
       if (codeTaken && codeTaken.id !== id) {
@@ -223,9 +220,7 @@ export class DeptService {
     if (affectedUsers > 0) {
       const fallback = target.parentId ?? (await this.defaultDept.getId());
       if (fallback === id) {
-        throw new BadRequestException(
-          '该部门下有用户且没有可转移的上级部门',
-        );
+        throw new BadRequestException('该部门下有用户且没有可转移的上级部门');
       }
       await this.db
         .update(sysUser)

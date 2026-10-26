@@ -10,7 +10,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { eq } from 'drizzle-orm';
 import { FormService } from './form.service';
 import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
@@ -21,9 +20,6 @@ import { CurrentUser } from '../../../core/auth/current-user.decorator';
 import { OperateLog } from '../../../common/decorator/operate-log.decorator';
 import { AiService } from '../../ai/ai.service';
 import { PromptService } from '../../ai/prompt/prompt.service';
-import { ModelService } from '../../ai/model/model.service';
-import { DatabaseService } from '../../../database/database.service';
-import { sysAiModel } from '../../../database/schema';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 
 @ApiTags('表单管理')
@@ -35,13 +31,7 @@ export class FormController {
     private readonly formService: FormService,
     private readonly aiService: AiService,
     private readonly promptService: PromptService,
-    private readonly modelService: ModelService,
-    private readonly databaseService: DatabaseService,
   ) {}
-
-  private get db() {
-    return this.databaseService.db;
-  }
 
   @Post('ai-generate')
   @ApiOperation({ summary: 'AI 生成表单 Schema' })
@@ -73,22 +63,12 @@ export class FormController {
     ];
 
     try {
-      // 通过 modelId 查模型名，未指定则用默认模型
-      let targetModelName = 'deepseek-chat';
-      if (modelId) {
-        const model = await this.modelService.findOne(modelId);
-        targetModelName = model.name;
-      } else {
-        // 查找默认模型
-        const defaultModel = await this.db.query.sysAiModel.findFirst({
-          where: eq(sysAiModel.isDefault, 1),
-        });
-        if (defaultModel) {
-          targetModelName = defaultModel.name;
-        }
-      }
+      // 显式指定就用指定的，否则用默认模型。没有任何可用模型时由
+      // resolveModel 给出「去后台配一个」的明确报错，而不是拿一个
+      // 写死的模型名去撞（以前这里硬编码 deepseek-chat）。
+      const targetModel = await this.aiService.resolveModel(modelId);
       const result = await this.aiService.chat(
-        targetModelName,
+        targetModel.name,
         messages,
         user?.id || '',
       );

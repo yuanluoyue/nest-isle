@@ -194,10 +194,7 @@ export class SessionService {
   /** 使某用户所有活跃 session 失效（改密码、强制下线时用） */
   async invalidateUserSessions(userId: string) {
     const activeSessions = await this.db.query.sysSession.findMany({
-      where: and(
-        eq(sysSession.userId, userId),
-        isNull(sysSession.logoutAt),
-      ),
+      where: and(eq(sysSession.userId, userId), isNull(sysSession.logoutAt)),
       columns: { id: true, sid: true },
     });
 
@@ -206,7 +203,9 @@ export class SessionService {
     // 批量删除 Redis 缓存 + 标记数据库 logoutAt
     await Promise.all(
       activeSessions.map(async (s) => {
-        await this.cacheService.del(`${SESSION_PREFIX}${s.sid}`).catch(() => {});
+        await this.cacheService
+          .del(`${SESSION_PREFIX}${s.sid}`)
+          .catch(() => {});
         await this.db
           .update(sysSession)
           .set({ logoutAt: new Date() })

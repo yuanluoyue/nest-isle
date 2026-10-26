@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { eq, and, desc, count, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { DatabaseService } from '../../../database/database.service';
@@ -6,7 +10,6 @@ import {
   sysAffiliate,
   sysAffiliateReferral,
   sysAffiliateCommission,
-  sysOrder,
 } from '../../../database/schema';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

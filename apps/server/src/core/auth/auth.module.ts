@@ -29,7 +29,12 @@ import { DatabaseModule } from '../../database/database.module';
     SessionFeatureModule,
     DatabaseModule,
   ],
-  providers: [JwtStrategy, PermissionService, PermissionsGuard, DataScopeService],
+  providers: [
+    JwtStrategy,
+    PermissionService,
+    PermissionsGuard,
+    DataScopeService,
+  ],
   exports: [
     JwtModule,
     PassportModule,

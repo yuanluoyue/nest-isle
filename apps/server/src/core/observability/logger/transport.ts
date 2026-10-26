@@ -15,7 +15,9 @@ import DailyRotateFile from 'winston-daily-rotate-file';
 
 const isProduction = process.env.NODE_ENV === 'production';
 const mode = (process.env.OBSERVABILITY ?? 'stdout').toLowerCase();
-const pretty = process.env.LOG_PRETTY === 'true' || (!isProduction && process.env.LOG_PRETTY !== 'false');
+const pretty =
+  process.env.LOG_PRETTY === 'true' ||
+  (!isProduction && process.env.LOG_PRETTY !== 'false');
 const toFile = process.env.LOG_TO_FILE === 'true';
 /** none 模式仍然保留 warn/error —— 完全静默的进程无法排障 */
 const level = mode === 'none' ? 'warn' : (process.env.LOG_LEVEL ?? 'info');
@@ -33,7 +35,17 @@ const prettyFormat = winston.format.combine(
   winston.format.errors({ stack: true }),
   winston.format.colorize(),
   winston.format.printf(
-    ({ timestamp, level: lvl, message, module, action, traceId, userId, duration, ...rest }) => {
+    ({
+      timestamp,
+      level: lvl,
+      message,
+      module,
+      action,
+      traceId,
+      userId,
+      duration,
+      ...rest
+    }) => {
       const prefix = [
         timestamp,
         `[${lvl}]`,
@@ -51,7 +63,9 @@ const prettyFormat = winston.format.combine(
         (key) => key !== 'level' && key !== 'timestamp',
       );
       if (extraKeys.length > 0) {
-        const extra = Object.fromEntries(extraKeys.map((key) => [key, rest[key]]));
+        const extra = Object.fromEntries(
+          extraKeys.map((key) => [key, rest[key]]),
+        );
         parts.push(JSON.stringify(extra));
       }
       return parts.join(' ');

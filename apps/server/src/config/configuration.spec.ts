@@ -111,7 +111,9 @@ describe('configuration', () => {
   it('生产环境提供合法 JWT_SECRET 时正常返回', () => {
     process.env.NODE_ENV = 'production';
     process.env.JWT_SECRET = 'a-very-long-production-secret-value';
-    expect(configuration().jwt.secret).toBe('a-very-long-production-secret-value');
+    expect(configuration().jwt.secret).toBe(
+      'a-very-long-production-secret-value',
+    );
   });
 
   it('OBSERVABILITY 只接受白名单值', () => {
@@ -124,6 +126,9 @@ describe('configuration', () => {
 
   it('CORS_ORIGINS 按逗号切分并去空格', () => {
     process.env.CORS_ORIGINS = 'https://a.com, https://b.com';
-    expect(configuration().corsOrigins).toEqual(['https://a.com', 'https://b.com']);
+    expect(configuration().corsOrigins).toEqual([
+      'https://a.com',
+      'https://b.com',
+    ]);
   });
 });

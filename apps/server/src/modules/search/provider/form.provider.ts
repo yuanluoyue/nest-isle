@@ -14,12 +14,19 @@ export class FormProvider implements SearchProvider {
     return this.databaseService.db;
   }
 
-  async search(keyword: string, userId: string, permissions: string[]): Promise<SearchItem[]> {
+  async search(
+    keyword: string,
+    userId: string,
+    permissions: string[],
+  ): Promise<SearchItem[]> {
     if (!permissions.some((p) => p.startsWith('form:design'))) return [];
 
     const conditions: SQL[] = [
       isNull(sysForm.deletedAt),
-      or(ilike(sysForm.name, `%${keyword}%`), ilike(sysForm.description, `%${keyword}%`))!,
+      or(
+        ilike(sysForm.name, `%${keyword}%`),
+        ilike(sysForm.description, `%${keyword}%`),
+      )!,
     ];
 
     const forms = await this.db.query.sysForm.findMany({

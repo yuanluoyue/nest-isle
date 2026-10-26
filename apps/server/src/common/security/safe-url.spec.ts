@@ -6,9 +6,9 @@ const allowPrivate = { allowedHosts: [], allowPrivateNetwork: true };
 
 describe('assertSafeRemoteUrl', () => {
   it('放行公网 https', () => {
-    expect(assertSafeRemoteUrl('https://api.example.com/options', open).host).toBe(
-      'api.example.com',
-    );
+    expect(
+      assertSafeRemoteUrl('https://api.example.com/options', open).host,
+    ).toBe('api.example.com');
   });
 
   it('拒绝非 http/https 协议', () => {
@@ -38,13 +38,16 @@ describe('assertSafeRemoteUrl', () => {
   });
 
   it('allowPrivateNetwork=true 时允许内网（本地联调用）', () => {
-    expect(assertSafeRemoteUrl('http://127.0.0.1:3000/x', allowPrivate).port).toBe(
-      '3000',
-    );
+    expect(
+      assertSafeRemoteUrl('http://127.0.0.1:3000/x', allowPrivate).port,
+    ).toBe('3000');
   });
 
   it('白名单生效：只允许列出的域名及其子域', () => {
-    const options = { allowedHosts: ['example.com'], allowPrivateNetwork: false };
+    const options = {
+      allowedHosts: ['example.com'],
+      allowPrivateNetwork: false,
+    };
     expect(assertSafeRemoteUrl('https://example.com/a', options).host).toBe(
       'example.com',
     );
@@ -55,9 +58,9 @@ describe('assertSafeRemoteUrl', () => {
       /白名单/,
     );
     // 后缀伪装
-    expect(() => assertSafeRemoteUrl('https://example.com.evil.io/a', options)).toThrow(
-      /白名单/,
-    );
+    expect(() =>
+      assertSafeRemoteUrl('https://example.com.evil.io/a', options),
+    ).toThrow(/白名单/);
   });
 
   it('非法 URL 抛错', () => {

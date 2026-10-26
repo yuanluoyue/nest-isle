@@ -4,7 +4,10 @@ import { DatabaseService } from '../../../database/database.service';
 import { CacheService } from '../../../core/cache/cache.service';
 import { sysDept } from '../../../database/schema';
 import { LoggerService } from '../../../core/observability/logger/logger.service';
-import { DEFAULT_DEPT_CODE, DEFAULT_DEPT_NAME } from '../../../config/app.constants';
+import {
+  DEFAULT_DEPT_CODE,
+  DEFAULT_DEPT_NAME,
+} from '../../../config/app.constants';
 
 const CACHE_KEY = 'org:default-dept-id';
 const CACHE_TTL_SECONDS = 3600;
@@ -78,7 +81,10 @@ export class DefaultDeptService {
 
   private async findId(): Promise<string | null> {
     const row = await this.db.query.sysDept.findFirst({
-      where: and(eq(sysDept.code, DEFAULT_DEPT_CODE), isNull(sysDept.deletedAt)),
+      where: and(
+        eq(sysDept.code, DEFAULT_DEPT_CODE),
+        isNull(sysDept.deletedAt),
+      ),
       columns: { id: true },
     });
     return row?.id ?? null;
@@ -112,6 +118,8 @@ export class DefaultDeptService {
   }
 
   private async remember(id: string): Promise<void> {
-    await this.cache.set(CACHE_KEY, id, CACHE_TTL_SECONDS).catch(() => undefined);
+    await this.cache
+      .set(CACHE_KEY, id, CACHE_TTL_SECONDS)
+      .catch(() => undefined);
   }
 }
