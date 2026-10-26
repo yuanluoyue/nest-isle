@@ -18,6 +18,7 @@ import { ResetPasswordDto } from './dto/password.dto';
 import { AssignRoleDto } from './dto/assign-role.dto';
 import { JwtAuthGuard } from '../../../core/auth/jwt-auth.guard';
 import { RequirePermission } from '../../../core/auth/permissions.decorator';
+import { CurrentUser } from '../../../core/auth/current-user.decorator';
 import { OperateLog } from '../../../common/decorator/operate-log.decorator';
 
 @ApiTags('用户管理')
@@ -28,10 +29,13 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
-  @ApiOperation({ summary: '获取用户列表' })
+  @ApiOperation({ summary: '获取用户列表（受数据权限限制）' })
   @RequirePermission('system:user:list')
-  findAll(@Query() query: QueryUserDto) {
-    return this.userService.findAll(query);
+  findAll(
+    @Query() query: QueryUserDto,
+    @CurrentUser('id') currentUserId: string,
+  ) {
+    return this.userService.findAll(query, currentUserId);
   }
 
   @Get(':id')

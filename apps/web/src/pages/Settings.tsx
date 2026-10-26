@@ -1,15 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
+import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
 import { Button } from '@/components/ui/Button';
 import { Card, Divider, Field, Input } from '@/components/ui/Primitives';
+import {
+  AffiliateCard,
+  OrdersCard,
+  PlanSummaryCard,
+} from '@/components/BillingPanels';
 
 export function SettingsPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const clear = useAuthStore((s) => s.clear);
+  const billing = useBilling();
 
   const [nickname, setNickname] = useState(user?.nickname ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -42,10 +49,12 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-white">账户设置</h1>
-        <p className="mt-1 text-sm text-slate-400">这里改的是你自己的资料，不影响其他成员。</p>
+        <p className="mt-1 text-sm text-slate-400">
+          资料、订阅、额度和推广都在这一页。
+        </p>
       </div>
 
       <Card>
@@ -63,7 +72,7 @@ export function SettingsPage() {
             />
           </Field>
 
-          <Field label="邮箱" hint="用于通知与找回密码（待接邮件服务）">
+          <Field label="邮箱" hint="用于通知与找回密码">
             <Input
               type="email"
               value={email}
@@ -89,6 +98,10 @@ export function SettingsPage() {
           </Button>
         </form>
       </Card>
+
+      <PlanSummaryCard data={billing.data} loading={billing.loading} />
+      <OrdersCard />
+      <AffiliateCard />
 
       <Card>
         <p className="text-sm font-medium text-white">会话</p>

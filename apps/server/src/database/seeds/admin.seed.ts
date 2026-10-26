@@ -7,6 +7,8 @@ import configuration from '../../config/configuration';
 import {
   ADMIN_ROLE_CODE,
   DEFAULT_ADMIN_USERNAME,
+  DEFAULT_DEPT_CODE,
+  DEFAULT_DEPT_NAME,
   DEFAULT_MEMBER_ROLE_CODE,
 } from '../../config/app.constants';
 
@@ -16,21 +18,40 @@ export async function seed() {
   const client = postgres(connectionString);
   const db = drizzle(client, { schema });
 
-  // 幂等：查找或创建部门
+  // 幂等：查找或创建默认部门。
+  // 三位一体地找：先按 code（新库），再按旧名字（老库补 code），最后才创建。
+  // 老库不能只按 code 找——那会凭空多出一个根部门，原有用户还挂在旧的那个上。
   let dept = await db.query.sysDept.findFirst({
-    where: eq(schema.sysDept.name, '总公司'),
+    where: eq(schema.sysDept.code, DEFAULT_DEPT_CODE),
   });
+
+  if (!dept) {
+    const legacy = await db.query.sysDept.findFirst({
+      where: eq(schema.sysDept.name, DEFAULT_DEPT_NAME),
+    });
+    if (legacy) {
+      const [patched] = await db
+        .update(schema.sysDept)
+        .set({ code: DEFAULT_DEPT_CODE })
+        .where(eq(schema.sysDept.id, legacy.id))
+        .returning();
+      dept = patched;
+      console.log(`Backfilled dept code: ${DEFAULT_DEPT_CODE}`);
+    }
+  }
+
   if (!dept) {
     const [created] = await db
       .insert(schema.sysDept)
       .values({
-        name: '总公司',
+        code: DEFAULT_DEPT_CODE,
+        name: DEFAULT_DEPT_NAME,
         sort: 0,
         status: 0,
       })
       .returning();
     dept = created;
-    console.log('Created dept: 总公司');
+    console.log(`Created dept: ${DEFAULT_DEPT_NAME} (${DEFAULT_DEPT_CODE})`);
   }
 
   // 幂等：查找或创建角色
@@ -198,6 +219,56 @@ export async function seed() {
     }
   }
 
+  // 部门管理菜单。
+  // 排序紧跟用户管理：两者是同一个心智模型（组织架构），
+  // 把部门塞到菜单末尾会让人找不到，而数据权限的配置入口就在这条链上。
+  let deptMenu = await db.query.sysMenu.findFirst({
+    where: eq(schema.sysMenu.name, '部门管理'),
+  });
+  if (!deptMenu) {
+    const [created] = await db
+      .insert(schema.sysMenu)
+      .values({
+        parentId: systemMenu.id,
+        name: '部门管理',
+        type: 1,
+        path: '/system/dept',
+        component: 'system/dept',
+        permission: 'system:dept:list',
+        icon: 'ApartmentOutlined',
+        sort: 2,
+        visible: 0,
+        status: 0,
+      })
+      .returning();
+    deptMenu = created;
+    console.log('Created menu: 部门管理');
+  }
+
+  const deptButtons = [
+    { name: '部门新增', permission: 'system:dept:create', sort: 1 },
+    { name: '部门编辑', permission: 'system:dept:update', sort: 2 },
+    { name: '部门删除', permission: 'system:dept:delete', sort: 3 },
+  ];
+
+  for (const btn of deptButtons) {
+    const existing = await db.query.sysMenu.findFirst({
+      where: eq(schema.sysMenu.permission, btn.permission),
+    });
+    if (!existing) {
+      await db.insert(schema.sysMenu).values({
+        parentId: deptMenu.id,
+        name: btn.name,
+        type: 2,
+        permission: btn.permission,
+        sort: btn.sort,
+        visible: 0,
+        status: 0,
+      });
+      console.log(`Created button: ${btn.name}`);
+    }
+  }
+
   // 角色管理菜单
   let roleMenu = await db.query.sysMenu.findFirst({
     where: eq(schema.sysMenu.name, '角色管理'),
@@ -213,7 +284,7 @@ export async function seed() {
         component: 'system/role',
         permission: 'system:role:list',
         icon: 'TeamOutlined',
-        sort: 2,
+        sort: 3,
         visible: 0,
         status: 0,
       })
@@ -263,7 +334,7 @@ export async function seed() {
         component: 'system/menu',
         permission: 'system:menu:list',
         icon: 'MenuOutlined',
-        sort: 3,
+        sort: 4,
         visible: 0,
         status: 0,
       })
@@ -312,7 +383,7 @@ export async function seed() {
         component: 'system/dict',
         permission: 'system:dict:list',
         icon: 'BookOutlined',
-        sort: 4,
+        sort: 5,
         visible: 0,
         status: 0,
       })
@@ -364,7 +435,7 @@ export async function seed() {
         component: 'system/notice',
         permission: 'system:notice:list',
         icon: 'NotificationOutlined',
-        sort: 5,
+        sort: 6,
         visible: 0,
         status: 0,
       })
@@ -413,7 +484,7 @@ export async function seed() {
         component: 'system/config',
         permission: 'system:config:list',
         icon: 'SettingFilled',
-        sort: 6,
+        sort: 7,
         visible: 0,
         status: 0,
       })
@@ -1094,6 +1165,54 @@ Schema 格式要求：
     }
   }
   console.log('Synced role-menu relations');
+
+  // ============ 套餐 ============
+  // 价格单位是「分」。前端展示时自行 /100。
+  const plans = [
+    {
+      code: 'free',
+      name: '免费版',
+      description: '个人试用，够跑通完整流程',
+      priceMonthly: 0,
+      priceYearly: 0,
+      creditsPerCycle: 1_000,
+      maxMembers: 1,
+      features: ['基础额度', '社区支持'],
+      sort: 0,
+    },
+    {
+      code: 'pro',
+      name: '专业版',
+      description: '独立开发者的主力套餐',
+      priceMonthly: 3_900,
+      priceYearly: 39_000,
+      creditsPerCycle: 50_000,
+      maxMembers: 5,
+      features: ['5 万额度/月', '可观测性接入', '邮件支持'],
+      sort: 1,
+    },
+    {
+      code: 'team',
+      name: '团队版',
+      description: '多人协作与更高额度',
+      priceMonthly: 12_900,
+      priceYearly: 129_000,
+      creditsPerCycle: 200_000,
+      maxMembers: 20,
+      features: ['20 万额度/月', '团队成员', '优先支持'],
+      sort: 2,
+    },
+  ];
+
+  for (const plan of plans) {
+    const existing = await db.query.sysPlan.findFirst({
+      where: eq(schema.sysPlan.code, plan.code),
+    });
+    if (!existing) {
+      await db.insert(schema.sysPlan).values(plan);
+      console.log(`Created plan: ${plan.code}`);
+    }
+  }
 
   console.log('Seed completed');
   await client.end();

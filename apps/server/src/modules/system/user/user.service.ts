@@ -6,8 +6,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { eq, and, isNull, ilike, inArray, count } from 'drizzle-orm';
-import { sysUser, sysUserRole, sysRole } from '../../../database/schema';
+import { sysUser, sysUserRole, sysRole, sysDept } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
+import { DataScopeService } from '../../../core/auth/data-scope.service';
+import { DefaultDeptService } from '../dept/default-dept.service';
 import { EventService } from '../../../core/event/event.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -20,13 +22,15 @@ export class UserService {
   constructor(
     private databaseService: DatabaseService,
     private eventService: EventService,
+    private dataScope: DataScopeService,
+    private defaultDept: DefaultDeptService,
   ) {}
 
   private get db() {
     return this.databaseService.db;
   }
 
-  async findAll(query: QueryUserDto) {
+  async findAll(query: QueryUserDto, currentUserId?: string) {
     const {
       page = 1,
       pageSize = 10,
@@ -34,6 +38,8 @@ export class UserService {
       nickname,
       phone,
       status,
+      deptId,
+      includeChildDept,
     } = query;
     const offset = (page - 1) * pageSize;
 
@@ -42,6 +48,24 @@ export class UserService {
     if (nickname) conditions.push(ilike(sysUser.nickname, `%${nickname}%`));
     if (phone) conditions.push(ilike(sysUser.phone, `%${phone}%`));
     if (status !== undefined) conditions.push(eq(sysUser.status, status));
+
+    // 按部门筛选。includeChildDept 走一条递归 CTE，避免前端自己把子部门展开再传一串 id
+    if (deptId) {
+      if (includeChildDept) {
+        const subtree = await this.dataScope.deptSubtree(deptId);
+        conditions.push(
+          subtree.length ? inArray(sysUser.deptId, subtree) : isNull(sysUser.id),
+        );
+      } else {
+        conditions.push(eq(sysUser.deptId, deptId));
+      }
+    }
+
+    // 数据权限：只返回当前用户可见范围内的账号
+    if (currentUserId) {
+      const scopeWhere = await this.dataScope.userWhere(currentUserId);
+      if (scopeWhere) conditions.push(scopeWhere);
+    }
 
     const where = and(...conditions);
 
@@ -68,25 +92,48 @@ export class UserService {
       this.db.select({ total: count() }).from(sysUser).where(where),
     ]);
 
-    // 查询每个用户的角色
-    const usersWithRoles = await Promise.all(
-      users.map(async (user) => {
-        const userRoles = await this.db.query.sysUserRole.findMany({
-          where: eq(sysUserRole.userId, user.id),
+    // 角色批量查一次再按 userId 分组。
+    // 原实现是 users.map(async user => 查一次 sysUserRole)，10 条数据就是 10 次往返。
+    const userIds = users.map((user) => user.id);
+    const allUserRoles = userIds.length
+      ? await this.db.query.sysUserRole.findMany({
+          where: inArray(sysUserRole.userId, userIds),
           with: { role: true },
-        });
-        return {
-          ...user,
-          roles: userRoles
-            .map((ur) =>
-              ur.role
-                ? { id: ur.role.id, name: ur.role.name, code: ur.role.code }
-                : null,
-            )
-            .filter(Boolean),
-        };
-      }),
-    );
+        })
+      : [];
+
+    const rolesByUser = new Map<
+      string,
+      { id: string; name: string | null; code: string | null }[]
+    >();
+    for (const userRole of allUserRoles) {
+      if (!userRole.role || !userRole.userId) continue;
+      const list = rolesByUser.get(userRole.userId) ?? [];
+      list.push({
+        id: userRole.role.id,
+        name: userRole.role.name,
+        code: userRole.role.code,
+      });
+      rolesByUser.set(userRole.userId, list);
+    }
+
+    // 部门名批量补一次，同样避免每行查一次
+    const deptIds = [
+      ...new Set(users.map((user) => user.deptId).filter(Boolean)),
+    ] as string[];
+    const deptRows = deptIds.length
+      ? await this.db
+          .select({ id: sysDept.id, name: sysDept.name })
+          .from(sysDept)
+          .where(inArray(sysDept.id, deptIds))
+      : [];
+    const deptNameById = new Map(deptRows.map((d) => [d.id, d.name]));
+
+    const usersWithRoles = users.map((user) => ({
+      ...user,
+      deptName: user.deptId ? (deptNameById.get(user.deptId) ?? null) : null,
+      roles: rolesByUser.get(user.id) ?? [],
+    }));
 
     return {
       list: usersWithRoles,
@@ -153,7 +200,9 @@ export class UserService {
         email: dto.email,
         phone: dto.phone,
         gender: dto.gender,
-        deptId: dto.deptId,
+        // 没选部门就落到默认部门：宁可挂在总部，也不要造出一个「无部门账号」，
+        // 那种账号在「本部门/本部门及以下」的数据范围里会看不到任何数据
+        deptId: dto.deptId ?? (await this.defaultDept.tryGetId()),
         status: dto.status ?? 0,
         remark: dto.remark,
       })

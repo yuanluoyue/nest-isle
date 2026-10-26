@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Table,
   Card,
@@ -15,12 +15,15 @@ import {
   Col,
   Transfer,
   Tooltip,
+  TreeSelect,
+  Checkbox,
 } from 'antd';
 import { PlusOutlined, ReloadOutlined, KeyOutlined, TeamOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import type { UserItem, CreateUserParams, QueryUserParams, RoleItem } from '../../../types/api';
+import type { UserItem, CreateUserParams, QueryUserParams, RoleItem, DeptItem } from '../../../types/api';
 import { getUserList, createUser, updateUser, deleteUser, resetPassword, assignUserRoles, getUserDetail } from '../../../api/user';
 import { getRoleList } from '../../../api/role';
+import { getDeptTree } from '../../../api/dept';
 
 const genderMap: Record<number, string> = { 0: '未知', 1: '男', 2: '女' };
 const statusMap: Record<number, { color: string; text: string }> = {
@@ -51,6 +54,17 @@ const UserPage = () => {
   const [roleLoading, setRoleLoading] = useState(false);
   const [allRoles, setAllRoles] = useState<RoleItem[]>([]);
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+
+  // 部门树：筛选与表单共用，只拉一次
+  const [deptTree, setDeptTree] = useState<DeptItem[]>([]);
+
+  const deptTreeOptions = useMemo(() => buildDeptOptions(deptTree), [deptTree]);
+
+  useEffect(() => {
+    getDeptTree()
+      .then((res) => setDeptTree(res.list))
+      .catch(() => undefined);
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -179,6 +193,12 @@ const UserPage = () => {
     { title: '手机号', dataIndex: 'phone', width: 140 },
     { title: '邮箱', dataIndex: 'email', width: 180, ellipsis: true },
     {
+      title: '部门',
+      dataIndex: 'deptName',
+      width: 140,
+      render: (v: string | null) => v || <span style={{ color: '#bbb' }}>未分配</span>,
+    },
+    {
       title: '角色',
       dataIndex: 'roles',
       width: 160,
@@ -276,6 +296,36 @@ const UserPage = () => {
             />
           </Col>
           <Col>
+            <TreeSelect
+              placeholder="所属部门"
+              value={query.deptId}
+              onChange={(v) =>
+                setQuery((prev) => ({ ...prev, deptId: v, page: 1 }))
+              }
+              allowClear
+              treeData={deptTreeOptions}
+              treeDefaultExpandAll
+              showSearch
+              treeNodeFilterProp="title"
+              treeLine
+              style={{ width: 180 }}
+            />
+          </Col>
+          <Col>
+            <Checkbox
+              checked={!!query.includeChildDept}
+              onChange={(e) =>
+                setQuery((prev) => ({
+                  ...prev,
+                  includeChildDept: e.target.checked || undefined,
+                  page: 1,
+                }))
+              }
+            >
+              含子部门
+            </Checkbox>
+          </Col>
+          <Col>
             <Space>
               <Button type="primary" onClick={handleSearch}>搜索</Button>
               <Button onClick={handleReset}>重置</Button>
@@ -370,6 +420,23 @@ const UserPage = () => {
           </Row>
           <Row gutter={16}>
             <Col span={12}>
+              <Form.Item
+                name="deptId"
+                label="所属部门"
+                tooltip="不选则落在默认部门；部门决定数据权限的可见范围"
+              >
+                <TreeSelect
+                  placeholder="默认部门"
+                  allowClear
+                  treeData={deptTreeOptions}
+                  treeDefaultExpandAll
+                  showSearch
+                  treeNodeFilterProp="title"
+                  treeLine
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
               <Form.Item name="status" label="状态" initialValue={0}>
                 <Select options={[
                   { label: '正常', value: 0 },
@@ -422,5 +489,21 @@ const UserPage = () => {
     </div>
   );
 };
+
+/** DeptItem 树 → TreeSelect 需要的数据结构 */
+function buildDeptOptions(
+  nodes: DeptItem[],
+): { value: string; title: string; children?: any[] }[] {
+  return nodes.map((node) => {
+    const children = node.children?.length
+      ? buildDeptOptions(node.children)
+      : undefined;
+    return {
+      value: node.id,
+      title: node.name || '',
+      children: children?.length ? children : undefined,
+    };
+  });
+}
 
 export default UserPage;

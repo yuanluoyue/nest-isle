@@ -17,6 +17,7 @@ const AdminLayout = React.lazy(() => import('../layouts/AdminLayout'));
 const LoginPage = React.lazy(() => import('../pages/login'));
 const DashboardPage = React.lazy(() => import('../pages/dashboard'));
 const UserPage = React.lazy(() => import('../pages/system/user'));
+const DeptPage = React.lazy(() => import('../pages/system/dept'));
 const RolePage = React.lazy(() => import('../pages/system/role'));
 const MenuPage = React.lazy(() => import('../pages/system/menu'));
 const DictPage = React.lazy(() => import('../pages/system/dict'));
@@ -65,6 +66,7 @@ export const routeObjects: RouteObject[] = [
         path: 'system',
         children: [
           { path: 'user', element: LazyLoad(UserPage) },
+          { path: 'dept', element: LazyLoad(DeptPage) },
           { path: 'role', element: LazyLoad(RolePage) },
           { path: 'menu', element: LazyLoad(MenuPage) },
           { path: 'dict', element: LazyLoad(DictPage) },

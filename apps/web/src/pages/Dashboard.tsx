@@ -1,16 +1,40 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type User } from '@/lib/api';
-import { PLANS } from '@/lib/config';
+import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
 import { Badge, Card } from '@/components/ui/Primitives';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
+import {
+  CreditHistoryCard,
+  PlanSummaryCard,
+} from '@/components/BillingPanels';
 
 const ONBOARDING = [
-  { key: 'account', title: '创建账号', body: '已完成，双 Token 会话已生效。', done: true },
-  { key: 'brand', title: '换成自己的品牌', body: '改 app.constants.ts 与 VITE_APP_NAME。', done: false },
-  { key: 'billing', title: '接入订阅计费', body: '接 Stripe / 微信支付，把 PLANS 换成接口数据。', done: false },
-  { key: 'observe', title: '打开链路追踪', body: '设置 OBSERVABILITY=otel，接 Tempo 或任意 OTLP 后端。', done: false },
+  {
+    key: 'account',
+    title: '创建账号',
+    body: '已完成，双 Token 会话已生效。',
+    done: true,
+  },
+  {
+    key: 'billing',
+    title: '订阅与额度',
+    body: '套餐、订单、额度流水都已接上，支付通道目前是模拟通道。',
+    done: true,
+  },
+  {
+    key: 'brand',
+    title: '换成自己的品牌',
+    body: '改 app.constants.ts 与 lib/config.ts 里的 BRAND。',
+    done: false,
+  },
+  {
+    key: 'observe',
+    title: '打开链路追踪',
+    body: '设置 OBSERVABILITY=otel，接 Tempo 或任意 OTLP 后端。',
+    done: false,
+  },
 ];
 
 export function DashboardPage() {
@@ -18,6 +42,7 @@ export function DashboardPage() {
   const setUser = useAuthStore((s) => s.setUser);
   const [user, setLocalUser] = useState<User | null>(storeUser);
   const [loading, setLoading] = useState(!storeUser);
+  const billing = useBilling();
 
   useEffect(() => {
     let alive = true;
@@ -35,7 +60,6 @@ export function DashboardPage() {
     };
   }, [setUser]);
 
-  const plan = PLANS[0];
   const doneCount = ONBOARDING.filter((item) => item.done).length;
 
   // 有缓存用户时首帧就有内容，不闪骨架；冷启动才走骨架屏
@@ -44,7 +68,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">欢迎回来</p>
@@ -55,56 +79,17 @@ export function DashboardPage() {
         <Badge tone="muted">账号 ID {user?.id?.slice(0, 8) ?? '—'}</Badge>
       </div>
 
+      {billing.error ? (
+        <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
+          订阅信息加载失败：{billing.error}
+        </p>
+      ) : null}
+
       <div className="grid gap-5 lg:grid-cols-3">
-        {/* 套餐与用量 */}
-        <Card className="lg:col-span-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-slate-400">当前套餐</p>
-              <p className="mt-1 flex items-baseline gap-2">
-                <span className="text-xl font-semibold text-white">{plan.name}</span>
-                <span className="text-xs text-slate-500">¥{plan.monthly}/月</span>
-              </p>
-            </div>
-            <Link
-              to="/pricing"
-              className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/5"
-            >
-              升级套餐
-            </Link>
-          </div>
-
-          <div className="mt-6">
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="text-slate-400">本月 API 调用</span>
-              <span className="text-slate-300">
-                0 <span className="text-slate-500">/ 500</span>
-              </span>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/8">
-              <div className="h-full w-0 rounded-full bg-gradient-to-r from-brand-500 to-mint-400" />
-            </div>
-            <p className="mt-3 text-xs text-slate-500">
-              用量统计要等计费模块接入后才会写入 —— 这里刻意不造假数据。
-            </p>
-          </div>
-
-          <div className="mt-7 grid gap-3 sm:grid-cols-3">
-            {[
-              { label: '请求', value: '—' },
-              { label: 'P95 延迟', value: '—' },
-              { label: '错误率', value: '—' },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3"
-              >
-                <p className="text-[11px] text-slate-500">{item.label}</p>
-                <p className="mt-1 text-lg font-medium text-slate-200">{item.value}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="space-y-5 lg:col-span-2">
+          <PlanSummaryCard data={billing.data} loading={billing.loading} />
+          <CreditHistoryCard compact />
+        </div>
 
         {/* 账号 */}
         <Card>
@@ -124,12 +109,20 @@ export function DashboardPage() {
             </div>
           </dl>
 
-          <Link
-            to="/settings"
-            className="mt-6 flex h-10 items-center justify-center rounded-xl border border-white/12 text-sm text-slate-200 transition hover:bg-white/5"
-          >
-            编辑资料
-          </Link>
+          <div className="mt-6 space-y-2">
+            <Link
+              to="/settings"
+              className="flex h-10 items-center justify-center rounded-xl border border-white/12 text-sm text-slate-200 transition hover:bg-white/5"
+            >
+              编辑资料与订阅
+            </Link>
+            <Link
+              to="/pricing"
+              className="flex h-10 items-center justify-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-sm font-medium text-white transition hover:from-brand-400 hover:to-brand-500"
+            >
+              升级套餐
+            </Link>
+          </div>
         </Card>
       </div>
 
@@ -139,7 +132,7 @@ export function DashboardPage() {
           <div>
             <p className="text-sm text-slate-400">上线清单</p>
             <p className="mt-1 text-xs text-slate-500">
-              从模板到一个能收款的产品，还需要这四步。
+              从模板到一个能收款的产品，剩下的步骤在这里。
             </p>
           </div>
           <span className="text-xs text-slate-400">

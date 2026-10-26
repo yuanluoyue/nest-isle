@@ -191,8 +191,8 @@ export class SessionService {
       .where(eq(sysSession.sid, sid));
   }
 
-  /** 使某用户所有活跃 session 失效 */
-  private async invalidateUserSessions(userId: string) {
+  /** 使某用户所有活跃 session 失效（改密码、强制下线时用） */
+  async invalidateUserSessions(userId: string) {
     const activeSessions = await this.db.query.sysSession.findMany({
       where: and(
         eq(sysSession.userId, userId),

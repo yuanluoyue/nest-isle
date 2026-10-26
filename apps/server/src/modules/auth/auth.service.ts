@@ -4,9 +4,11 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { randomBytes, randomInt } from 'node:crypto';
 import { eq, and, isNull, asc, inArray, not } from 'drizzle-orm';
 import {
   sysUser,
@@ -26,6 +28,10 @@ import { LoginLogService } from '../monitor/login-log/login-log.service';
 import { SessionService } from '../monitor/session/session.service';
 import { buildMenuTree } from './menu-tree.util';
 import { LoggerService } from '../../core/observability/logger/logger.service';
+import { CacheService } from '../../core/cache/cache.service';
+import { EmailService } from '../../core/email/email.service';
+import { AffiliateService } from '../billing/affiliate/affiliate.service';
+import { DefaultDeptService } from '../system/dept/default-dept.service';
 
 export interface LoginContext {
   ip?: string | null;
@@ -51,6 +57,10 @@ export class AuthService {
     private fileService: FileService,
     private loginLogService: LoginLogService,
     private sessionService: SessionService,
+    private cacheService: CacheService,
+    private emailService: EmailService,
+    private affiliateService: AffiliateService,
+    private defaultDept: DefaultDeptService,
     loggerService: LoggerService,
   ) {
     this.logger = loggerService.child('Auth');
@@ -196,6 +206,10 @@ export class AuthService {
       columns: { id: true },
     });
 
+    // 默认部门：不挂部门的账号在「本部门」数据范围下什么都看不到，
+    // 用户会以为系统坏了。取不到也允许注册（tryGetId 不抛错），只是权限收窄。
+    const defaultDeptId = await this.defaultDept.tryGetId();
+
     const [user] = await this.db
       .insert(sysUser)
       .values({
@@ -203,6 +217,7 @@ export class AuthService {
         password: hashSync(dto.password, 10),
         nickname: dto.nickname?.trim() || username,
         email,
+        deptId: defaultDeptId,
         gender: 0,
         status: 0,
         remark: 'self-registered',
@@ -221,6 +236,29 @@ export class AuthService {
       ip: context.ip ?? null,
       userAgent: context.userAgent ?? null,
     });
+
+    // 推广码绑定：写错码不该让用户注册失败，最多是佣金归不到人
+    if (dto.affiliateCode) {
+      try {
+        const bound = await this.affiliateService.bindOnRegister(
+          user.id,
+          dto.affiliateCode,
+        );
+        if (!bound) {
+          this.logger.warn({
+            action: 'AffiliateBindSkipped',
+            message: '推广码无效或为自推，已跳过绑定',
+            data: { userId: user.id },
+          });
+        }
+      } catch (error) {
+        this.logger.warn({
+          action: 'AffiliateBindFailed',
+          message: '推广码绑定失败',
+          data: { userId: user.id, error: (error as Error).message },
+        });
+      }
+    }
 
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
@@ -353,6 +391,99 @@ export class AuthService {
       message: 'User logout',
       data: { userId: sid },
     });
+  }
+
+  // ============ 邮箱验证 ============
+
+  async sendEmailVerification(userId: string) {
+    const user = await this.db.query.sysUser.findFirst({
+      where: eq(sysUser.id, userId),
+      columns: { id: true, email: true, emailVerifiedAt: true },
+    });
+    if (!user) throw new NotFoundException('用户不存在');
+
+    const email = user.email;
+    if (!email) throw new BadRequestException('账号未绑定邮箱');
+    if (user.emailVerifiedAt) {
+      throw new BadRequestException('邮箱已验证，无需重复验证');
+    }
+
+    const code = this.generateEmailCode();
+    // 存 Redis 而不是进程内 Map：多副本部署时用户会打到不同实例
+    await this.cacheService.set(`email:verify:${userId}`, code, 600);
+    await this.emailService.safeSend(
+      () => this.emailService.sendVerificationCode(email, code, 10),
+      `verify:${userId}`,
+    );
+
+    return { sent: true, ttlMinutes: 10 };
+  }
+
+  async confirmEmailVerification(userId: string, code: string) {
+    const key = `email:verify:${userId}`;
+    const saved = await this.cacheService.get(key);
+
+    if (!saved || saved !== code) {
+      throw new BadRequestException('验证码错误或已过期');
+    }
+
+    // 一次性消耗，验证成功立即删 key
+    await this.cacheService.del(key);
+    await this.db
+      .update(sysUser)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(sysUser.id, userId));
+
+    return { verified: true };
+  }
+
+  // ============ 找回密码 ============
+
+  async requestPasswordReset(email: string) {
+    const normalized = email.trim().toLowerCase();
+    const user = await this.db.query.sysUser.findFirst({
+      where: and(eq(sysUser.email, normalized), isNull(sysUser.deletedAt)),
+      columns: { id: true, email: true },
+    });
+
+    // 邮箱存不存在都返回同样结果。
+    // 如果这里报「邮箱未注册」，这个接口就成了批量探测用户是否注册的工具。
+    if (user?.email) {
+      const token = randomBytes(32).toString('hex');
+      await this.cacheService.set(`pwd:reset:${token}`, user.id, 1800);
+      await this.emailService.safeSend(
+        () => this.emailService.sendPasswordReset(user.email as string, token, 30),
+        `reset:${user.id}`,
+      );
+    }
+
+    return { sent: true };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const key = `pwd:reset:${token}`;
+    const userId = await this.cacheService.get(key);
+    if (!userId) {
+      throw new BadRequestException('重置链接无效或已过期');
+    }
+
+    // 先删 token 再改密码：即使后面写库失败，这个链接也不能用第二次
+    await this.cacheService.del(key);
+
+    await this.db
+      .update(sysUser)
+      .set({ password: hashSync(newPassword, 10), updatedAt: new Date() })
+      .where(eq(sysUser.id, userId));
+
+    // 密码变了，之前签发的所有 token 必须立刻失效，
+    // 否则「盗号者改了密码把受害者踢下线」这个场景反过来了
+    await this.sessionService.invalidateUserSessions(userId);
+
+    return { success: true };
+  }
+
+  private generateEmailCode(): string {
+    return String(randomInt(0, 1_000_000)).padStart(6, '0');
   }
 
   private generateTokens(userId: string, sid: string, type: string) {

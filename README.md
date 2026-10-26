@@ -28,7 +28,9 @@ nest-isle/
 │   └── dev.sh                           up / obs / infra / down / logs
 ├── docs/
 │   ├── observability.md   三档可插拔怎么用、怎么换实现
-│   └── ROADMAP-saas.md    从底座到「能收钱的 SaaS」的分阶段计划
+│   ├── ROADMAP-saas.md    从底座到「能收钱的 SaaS」的分阶段计划
+│   ├── codegen.md         代码生成器设计（读表 → 生成 CRUD，含增量保护）
+│   └── form-designer.md   表单设计器现状诊断与选型（为什么该换掉 form-render）
 └── .github/workflows/ci.yml  typecheck + 单测 + 构建 + compose 冒烟
 ```
 
@@ -115,13 +117,21 @@ OBSERVABILITY=none | stdout | otel
 | 模块 | 说明 |
 | --- | --- |
 | 认证 | 登录（验证码可选）、C 端注册、JWT 双 Token 无感刷新、会话存 Redis、强制下线 |
+| 账号安全 | 邮箱验证码、找回密码（token 一次性、改密后全端下线） |
 | RBAC | 用户-角色-菜单，动态菜单 + 按钮级权限 |
+| 组织与数据权限 | 部门树（防环检测、删除时自动收编用户）；角色 5 档数据范围：全部 / 自定义 / 本部门 / 本部门及以下 / 仅本人 |
+| 默认部门 | 注册与后台建用户时自动挂到 `code=hq` 的部门，可用 `DEFAULT_DEPT_CODE` 改。缺失时按需补建，不阻塞注册 |
+| 订阅与额度 | 套餐、订单、订阅状态机；额度账户 + 流水 + 原子扣减（幂等键防重复扣费） |
+| 支付 | `PaymentProvider` 端口 + mock 通道（含 HMAC 验签，可完整跑通回调闭环） |
+| 分销 | 推广码、注册绑定归属、支付后按比例生佣、待确认→确认→结算状态机 |
+| 邮件 | `EmailPort` 端口 + console 通道（开发态写日志不发信） |
 | 用户/角色/菜单/字典/通知/配置 | 完整 CRUD，操作审计 |
 | 定时任务 | Cron 调度、启停、立即执行、执行日志 |
 | 文件 | `StorageAdapter` 抽象 + MinIO 实现 |
 | AI | 供应商/模型/Prompt 管理、Playground（SSE 流式）、调用日志 |
 | 表单引擎 | 可视化设计器、数据源（字典/静态/API）、记录与版本 |
 | 站内信 | WebSocket 实时推送（nginx 已配 upgrade 透传） |
+| C 端页面 | 落地页、定价（价格来自后端）、模拟收银台、控制台（套餐/额度/流水）、账户设置（订阅/订单/推广） |
 
 ## 数据与性能
 
@@ -139,11 +149,13 @@ API 数据源 SSRF 防护（域名白名单 + 内网拦截 + 5s 超时）· 敏�
 
 ## 已知边界
 
-- 没有支付与额度：见路线图 Phase 1 / 2
-- 没有邮件通道：注册后不发验证邮件，找回密码未实现（Phase 0）
+- **支付是 mock 通道**：闭环完整（下单 → 验签回调 → 订阅生效 → 发额度 → 记佣金），但没有真实收款。接 Stripe / 微信支付时新增一个 `PaymentProvider` 实现即可，业务层不用改
+- **邮件走 console 通道**：只写日志不发信。接 SMTP / Resend 同样是新增一个 `EmailPort` 实现
 - 没有 i18n：文案目前是中文
+- **套餐目前只能改库**：`sys_plan` 没有后台 CRUD 页面，改价要直接改表（前端会立即读到新值）
+- 支付通道是 mock，`/mock-pay` 收银台点「模拟支付成功」走的是真实回调同一条代码路径；该接口在 `NODE_ENV=production` 下返回 404
 - 营销页主包 ~257 kB（gzip 87 kB），大头是 Landing 自身的 JSX，下一步可做预渲染或内容分块
-- 没有数据权限（按部门过滤）：`sys_dept` 表与用户 `deptId` 还在，但缺 `@DataScope` 等价物
+- 表单设计器基于 `fr-generator`（已停止维护），详见 `docs/form-designer.md` 的换型方案
 
 ## License
 

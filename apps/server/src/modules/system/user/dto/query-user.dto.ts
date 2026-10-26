@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsInt, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsInt, IsUUID, IsBoolean, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 
 export class QueryUserDto {
   @ApiPropertyOptional({ description: '页码', example: 1, default: 1 })
@@ -37,4 +37,18 @@ export class QueryUserDto {
   @IsOptional()
   @Type(() => Number)
   status?: number;
+
+  @ApiPropertyOptional({ description: '按部门筛选' })
+  @IsUUID()
+  @IsOptional()
+  deptId?: string;
+
+  @ApiPropertyOptional({
+    description: '部门筛选是否包含子部门，默认 false（只看本级）',
+    default: false,
+  })
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  @IsOptional()
+  includeChildDept?: boolean;
 }

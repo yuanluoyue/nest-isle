@@ -8,6 +8,20 @@
       "when": 1793020598623,
       "tag": "0000_broken_betty_brant",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793021887225,
+      "tag": "0001_last_ted_forrester",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793023877404,
+      "tag": "0002_tough_warlock",
+      "breakpoints": true
     }
   ]
 }

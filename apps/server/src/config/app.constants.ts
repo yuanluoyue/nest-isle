@@ -26,3 +26,21 @@ export const DEFAULT_ADMIN_USERNAME = 'admin';
 
 /** C 端注册用户的默认角色 code */
 export const DEFAULT_MEMBER_ROLE_CODE = 'member';
+
+/**
+ * AI 计费：每 1000 token 扣多少额度。
+ * 放在常量里而不是 env：这是产品定价，不是环境差异。
+ */
+export const CREDITS_PER_1K_TOKENS = 1;
+
+/**
+ * 默认部门（根部门）的稳定标识。
+ *
+ * 为什么用 code 而不是名字：部门名是给用户看的，随时会被改（「总公司」→「总部」）；
+ * 注册时要往默认部门挂人，如果按名字查，改一次名就再也挂不上了。
+ * code 一经创建不再变，是唯一可靠的锚点。
+ */
+export const DEFAULT_DEPT_CODE = 'hq';
+
+/** 默认部门的初始名称（仅种子创建时使用，之后改名字不影响挂载关系） */
+export const DEFAULT_DEPT_NAME = '总公司';

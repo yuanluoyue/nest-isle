@@ -35,4 +35,10 @@ export class RegisterDto {
   @IsString()
   @MaxLength(50)
   nickname?: string;
+
+  @ApiPropertyOptional({ description: '推广码，用于归属分销佣金' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  affiliateCode?: string;
 }

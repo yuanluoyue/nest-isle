@@ -6,6 +6,8 @@ import { ProviderService } from '../provider/provider.service';
 import { ModelService } from '../model/model.service';
 import { createAiClient } from '../utils/create-ai-client';
 import { LoggerService } from '../../../core/observability/logger/logger.service';
+import { CreditService } from '../../billing/credit/credit.service';
+import { CREDITS_PER_1K_TOKENS } from '../../../config/app.constants';
 
 @Injectable()
 export class PlaygroundService {
@@ -15,6 +17,7 @@ export class PlaygroundService {
     private databaseService: DatabaseService,
     private providerService: ProviderService,
     private modelService: ModelService,
+    private creditService: CreditService,
     loggerService: LoggerService,
   ) {
     this.logger = loggerService.child('AI');
@@ -62,6 +65,7 @@ export class PlaygroundService {
 
     const db = this.db;
     const logger = this.logger;
+    const creditService = this.creditService;
 
     // Wrap the stream to capture tokens and log after completion
     const wrappedStream = async function* () {
@@ -104,16 +108,41 @@ export class PlaygroundService {
         }
 
         try {
-          await db.insert(sysAiLog).values({
-            providerId: provider.id,
-            modelId: model.id,
-            userId,
-            promptTokens,
-            completionTokens,
-            totalTokens,
-            duration,
-            status: 0,
-          });
+          const [log] = await db
+            .insert(sysAiLog)
+            .values({
+              providerId: provider.id,
+              modelId: model.id,
+              userId,
+              promptTokens,
+              completionTokens,
+              totalTokens,
+              duration,
+              status: 0,
+            })
+            .returning({ id: sysAiLog.id });
+
+          // 按 token 扣额度。余额不足或未开通额度只记警告，不打断已经吐给用户的流，
+          // 否则用户会看到「回答到一半突然报错」。
+          const cost = Math.max(
+            1,
+            Math.ceil(totalTokens / 1000) * CREDITS_PER_1K_TOKENS,
+          );
+          await creditService
+            .deduct(userId, cost, {
+              type: 'consume',
+              refType: 'ai_call',
+              refId: log?.id,
+              idempotencyKey: log?.id ? `ai:${log.id}` : undefined,
+              remark: `${model.name} 消耗 ${totalTokens} tokens`,
+            })
+            .catch((error: Error) => {
+              logger.warn({
+                action: 'CreditDeductSkipped',
+                message: '额度扣减未成功',
+                data: { userId, totalTokens, error: error.message },
+              });
+            });
         } catch (error) {
           logger.error({
             action: 'LogWriteFailed',

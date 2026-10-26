@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { eq, and, isNull, ilike, SQL, count } from 'drizzle-orm';
-import { sysRole, sysRoleMenu, sysMenu } from '../../../database/schema';
+import { sysRole, sysRoleMenu, sysMenu, sysRoleDept } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
@@ -41,6 +41,7 @@ export class RoleService {
           code: true,
           sort: true,
           status: true,
+          dataScope: true,
           remark: true,
           createdAt: true,
           updatedAt: true,
@@ -66,6 +67,7 @@ export class RoleService {
         code: true,
         sort: true,
         status: true,
+        dataScope: true,
         remark: true,
         createdAt: true,
         updatedAt: true,
@@ -81,9 +83,15 @@ export class RoleService {
       where: eq(sysRoleMenu.roleId, role.id),
     });
 
+    // 自定义数据范围时才有部门列表
+    const roleDepts = await this.db.query.sysRoleDept.findMany({
+      where: eq(sysRoleDept.roleId, role.id),
+    });
+
     return {
       ...role,
       menuIds: roleMenus.map((rm) => rm.menuId),
+      deptIds: roleDepts.map((rd) => rd.deptId).filter(Boolean),
     };
   }
 
@@ -102,6 +110,7 @@ export class RoleService {
         code: dto.code,
         sort: dto.sort,
         status: dto.status ?? 0,
+        dataScope: dto.dataScope ?? 1,
         remark: dto.remark,
       })
       .returning({
@@ -110,10 +119,13 @@ export class RoleService {
         code: sysRole.code,
         sort: sysRole.sort,
         status: sysRole.status,
+        dataScope: sysRole.dataScope,
         remark: sysRole.remark,
         createdAt: sysRole.createdAt,
         updatedAt: sysRole.updatedAt,
       });
+
+    await this.syncRoleDepts(role.id, dto.dataScope, dto.deptIds);
 
     return role;
   }
@@ -145,7 +157,17 @@ export class RoleService {
     if (dto.code !== undefined) updateData.code = dto.code;
     if (dto.sort !== undefined) updateData.sort = dto.sort;
     if (dto.status !== undefined) updateData.status = dto.status;
+    if (dto.dataScope !== undefined) updateData.dataScope = dto.dataScope;
     if (dto.remark !== undefined) updateData.remark = dto.remark;
+
+    // 只改了部门列表、没改档位时也要落库
+    if (dto.dataScope !== undefined || dto.deptIds !== undefined) {
+      await this.syncRoleDepts(
+        id,
+        dto.dataScope ?? role.dataScope,
+        dto.deptIds,
+      );
+    }
 
     if (Object.keys(updateData).length === 0) {
       return this.findOne(id);
@@ -229,5 +251,25 @@ export class RoleService {
       },
     });
     return menus;
+  }
+
+  /**
+   * 同步「自定义数据范围」的部门明细。
+   * 采用先清后插而不是逐条增删：部门列表是整体提交的，
+   * 比对差异既要多查一轮，又容易在并发下写出半套配置。
+   */
+  private async syncRoleDepts(
+    roleId: string,
+    dataScope?: number,
+    deptIds?: string[],
+  ) {
+    await this.db.delete(sysRoleDept).where(eq(sysRoleDept.roleId, roleId));
+
+    // 只有 dataScope=2（自定义）才需要落部门明细
+    if (dataScope === 2 && deptIds && deptIds.length > 0) {
+      await this.db
+        .insert(sysRoleDept)
+        .values(deptIds.map((deptId) => ({ roleId, deptId })));
+    }
   }
 }

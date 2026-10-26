@@ -17,6 +17,8 @@ import { ObservabilityModule } from './core/observability/observability.module';
 import { RequestContextMiddleware } from './core/observability/request-context.middleware';
 import { QueueModule } from './core/queue/queue.module';
 import { StorageModule } from './core/storage/storage.module';
+import { EmailModule } from './core/email/email.module';
+import { PaymentModule } from './core/payment/payment.module';
 import { AuthFeatureModule } from './modules/auth/auth.module';
 import { SystemModule } from './modules/system/system.module';
 import { MonitorModule } from './modules/monitor/monitor.module';
@@ -24,6 +26,7 @@ import { FileModule } from './modules/file/file.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { AiModule } from './modules/ai/ai.module';
 import { FormFeatureModule } from './modules/form/form.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { SearchModule } from './modules/search/search.module';
 
@@ -50,6 +53,10 @@ import { SearchModule } from './modules/search/search.module';
     ObservabilityModule,
     QueueModule,
     StorageModule,
+    // @Global：任何模块都能注入 EmailService，不用逐个 imports
+    EmailModule,
+    // @Global：注入 PAYMENT_PROVIDER（当前 mock，含验签）
+    PaymentModule,
     AuthModule,
     AuthFeatureModule,
     SystemModule,
@@ -58,6 +65,7 @@ import { SearchModule } from './modules/search/search.module';
     DashboardModule,
     AiModule,
     FormFeatureModule,
+    BillingModule,
     NotificationModule,
     SearchModule,
   ],

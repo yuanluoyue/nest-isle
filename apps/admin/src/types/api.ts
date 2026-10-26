@@ -37,6 +37,53 @@ export interface ApiResponse<T = unknown> {
   time: string;
 }
 
+// ============ 部门管理 ============
+
+export interface DeptItem {
+  id: string;
+  parentId: string | null;
+  /** 稳定标识，默认部门为 hq；手工建的部门通常为 null */
+  code: string | null;
+  name: string | null;
+  sort: number | null;
+  leader: string | null;
+  phone: string | null;
+  email: string | null;
+  status: number | null;
+  createdAt: string | null;
+  children?: DeptItem[];
+}
+
+/** 后端不区分平铺与树，用 tree 标记当前返回的是哪种 */
+export interface DeptListResult {
+  list: DeptItem[];
+  tree: boolean;
+}
+
+export interface CreateDeptParams {
+  name: string;
+  code?: string;
+  parentId?: string;
+  sort?: number;
+  leader?: string;
+  phone?: string;
+  email?: string;
+  status?: number;
+}
+
+export type UpdateDeptParams = Partial<CreateDeptParams>;
+
+export interface QueryDeptParams {
+  name?: string;
+}
+
+export interface DeleteDeptResult {
+  success: boolean;
+  /** 删除时被自动转移到上级部门的用户数 */
+  movedUsers: number;
+  movedToDeptName: string | null;
+}
+
 // ============ 用户管理 ============
 
 export interface UserRole {
@@ -54,6 +101,8 @@ export interface UserItem {
   gender: number | null;
   avatar: string | null;
   deptId: string | null;
+  /** 后端批量补的部门名，未挂部门时为 null */
+  deptName?: string | null;
   status: number | null;
   remark: string | null;
   createdAt: string;
@@ -99,6 +148,9 @@ export interface QueryUserParams {
   nickname?: string;
   phone?: string;
   status?: number;
+  deptId?: string;
+  /** 部门筛选是否包含子部门 */
+  includeChildDept?: boolean;
 }
 
 // ============ 操作日志 ============
@@ -221,6 +273,10 @@ export interface RoleItem {
   sort: number | null;
   status: number | null;
   remark: string | null;
+  /** 数据范围：1=全部 2=自定义部门 3=本部门 4=本部门及以下 5=仅本人 */
+  dataScope?: number | null;
+  /** dataScope=2 时的部门明细，仅详情接口返回 */
+  deptIds?: string[];
   createdAt: string;
   updatedAt: string;
   menuIds?: string[];
@@ -239,6 +295,8 @@ export interface CreateRoleParams {
   sort?: number;
   status?: number;
   remark?: string;
+  dataScope?: number;
+  deptIds?: string[];
 }
 
 export interface UpdateRoleParams {
@@ -247,6 +305,8 @@ export interface UpdateRoleParams {
   sort?: number;
   status?: number;
   remark?: string;
+  dataScope?: number;
+  deptIds?: string[];
 }
 
 export interface QueryRoleParams {

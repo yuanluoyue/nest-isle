@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Table,
   Card,
@@ -16,11 +16,30 @@ import {
   Tree,
   InputNumber,
   Tooltip,
+  TreeSelect,
 } from 'antd';
 import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, SafetyOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import type { RoleItem, CreateRoleParams, QueryRoleParams, MenuItem } from '../../../types/api';
+import type { RoleItem, CreateRoleParams, QueryRoleParams, MenuItem, DeptItem } from '../../../types/api';
 import { getRoleList, createRole, updateRole, deleteRole, assignRoleMenus, getMenuTree, getRoleDetail } from '../../../api/role';
+import { getDeptTree } from '../../../api/dept';
+
+/** 数据范围档位，与后端 sys_role.data_scope 一一对应 */
+const dataScopeMap: Record<number, { text: string; color?: string }> = {
+  1: { text: '全部数据', color: 'red' },
+  2: { text: '自定义部门', color: 'orange' },
+  3: { text: '本部门', color: 'blue' },
+  4: { text: '本部门及以下', color: 'blue' },
+  5: { text: '仅本人' },
+};
+
+const dataScopeOptions = [
+  { label: '全部数据', value: 1 },
+  { label: '自定义部门', value: 2 },
+  { label: '本部门', value: 3 },
+  { label: '本部门及以下', value: 4 },
+  { label: '仅本人', value: 5 },
+];
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'green', text: '正常' },
@@ -45,6 +64,17 @@ const RolePage = () => {
   const [permLoading, setPermLoading] = useState(false);
   const [menuTree, setMenuTree] = useState<MenuItem[]>([]);
   const [checkedKeys, setCheckedKeys] = useState<string[]>([]);
+
+  // 数据范围：自定义档位要选部门
+  const [deptTree, setDeptTree] = useState<DeptItem[]>([]);
+  const deptOptions = useMemo(() => buildDeptOptions(deptTree), [deptTree]);
+  const watchedDataScope = Form.useWatch('dataScope', form);
+
+  useEffect(() => {
+    getDeptTree()
+      .then((res) => setDeptTree(res.list))
+      .catch(() => undefined);
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -78,9 +108,24 @@ const RolePage = () => {
     setModalOpen(true);
   };
 
-  const handleEdit = (record: RoleItem) => {
+  /**
+   * 编辑要拉一次详情：列表接口不返回 deptIds，
+   * 直接用列表行回填会让「自定义部门」看起来是空的，一保存就把配置清掉了。
+   */
+  const handleEdit = async (record: RoleItem) => {
     setEditRecord(record);
     setModalOpen(true);
+    try {
+      const detail = await getRoleDetail(record.id);
+      setEditRecord(detail);
+      form.setFieldsValue({
+        ...detail,
+        dataScope: detail.dataScope ?? 1,
+        deptIds: detail.deptIds ?? [],
+      });
+    } catch {
+      form.setFieldsValue({ ...record, dataScope: record.dataScope ?? 1 });
+    }
   };
 
   const handleModalOk = async () => {
@@ -197,6 +242,15 @@ const RolePage = () => {
       width: 80,
       render: (v) => {
         const s = statusMap[v ?? 0];
+        return <Tag color={s.color}>{s.text}</Tag>;
+      },
+    },
+    {
+      title: '数据范围',
+      dataIndex: 'dataScope',
+      width: 130,
+      render: (v: number | null) => {
+        const s = dataScopeMap[v ?? 1] ?? dataScopeMap[1];
         return <Tag color={s.color}>{s.text}</Tag>;
       },
     },
@@ -337,6 +391,33 @@ const RolePage = () => {
               </Form.Item>
             </Col>
           </Row>
+          <Form.Item
+            name="dataScope"
+            label="数据范围"
+            initialValue={1}
+            tooltip="决定该角色的用户在后台能看到哪些数据。多个角色取并集；无法判定时按「仅本人」处理"
+          >
+            <Select options={dataScopeOptions} />
+          </Form.Item>
+          {watchedDataScope === 2 && (
+            <Form.Item
+              name="deptIds"
+              label="可见部门"
+              rules={[{ required: true, message: '请至少选择一个部门' }]}
+            >
+              <TreeSelect
+                multiple
+                treeCheckable
+                placeholder="选择该角色可见的部门"
+                treeData={deptOptions}
+                treeDefaultExpandAll
+                showSearch
+                treeNodeFilterProp="title"
+                treeLine
+                maxTagCount="responsive"
+              />
+            </Form.Item>
+          )}
           <Form.Item name="remark" label="备注">
             <Input.TextArea rows={3} placeholder="请输入备注" />
           </Form.Item>
@@ -364,5 +445,21 @@ const RolePage = () => {
     </div>
   );
 };
+
+/** DeptItem 树 → TreeSelect 需要的数据结构 */
+function buildDeptOptions(
+  nodes: DeptItem[],
+): { value: string; title: string; children?: any[] }[] {
+  return nodes.map((node) => {
+    const children = node.children?.length
+      ? buildDeptOptions(node.children)
+      : undefined;
+    return {
+      value: node.id,
+      title: node.name || '',
+      children: children?.length ? children : undefined,
+    };
+  });
+}
 
 export default RolePage;

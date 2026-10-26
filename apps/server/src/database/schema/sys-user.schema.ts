@@ -25,6 +25,8 @@ export const sysUser = pgTable(
     remark: varchar('remark', { length: 500 }),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow(),
+    /** 邮箱验证通过的时间；为空表示未验证 */
+    emailVerifiedAt: timestamp('email_verified_at'),
     deletedAt: timestamp('deleted_at'),
   },
   (t) => [

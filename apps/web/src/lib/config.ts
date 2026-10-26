@@ -1,10 +1,12 @@
 /**
- * 业务常量写死在这里 —— 这是刻意的。
+ * 品牌与营销文案写死在这里 —— 这是刻意的。
  *
- * 品牌名、价格档位、FAQ 这类东西改的频率是「几个月一次」，
- * 放到环境变量里只会让部署多一个必填项、让"为什么线上还是旧价格"多一种解释。
- * 需要动态定价（运营后台改价）时，再把 PLANS 换成接口数据，
- * 那时才需要 config service，而不是现在。
+ * 品牌名、FAQ、功能清单改的频率是「几个月一次」，
+ * 放到环境变量里只会让部署多一个必填项、让"为什么线上还是旧文案"多一种解释。
+ *
+ * 注意：**套餐与价格不在这里**。它属于运营数据，来自后端 `/billing/plans`
+ * （见 lib/use-plans.ts），后台改价不用发版。前一版把它写死在前端，
+ * 结果是定价页和后台数据对不上，只能靠人工同步。
  */
 
 export const BRAND = {
@@ -16,61 +18,6 @@ export const BRAND = {
   github: 'https://github.com',
 } as const;
 
-export type PlanId = 'free' | 'pro' | 'team';
-
-export interface Plan {
-  id: PlanId;
-  name: string;
-  monthly: number;
-  yearly: number;
-  description: string;
-  features: string[];
-  cta: string;
-  highlighted?: boolean;
-}
-
-export const PLANS: Plan[] = [
-  {
-    id: 'free',
-    name: 'Free',
-    monthly: 0,
-    yearly: 0,
-    description: '验证想法足够用，不绑卡。',
-    features: ['1 个成员', '每月 500 次 API 调用', '社区支持', '7 天日志保留'],
-    cta: '免费开始',
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    monthly: 39,
-    yearly: 390,
-    description: '独立开发者的主力档位。',
-    features: [
-      '5 个成员',
-      '每月 50,000 次 API 调用',
-      '优先邮件支持',
-      '30 天日志保留',
-      '自定义域名',
-    ],
-    cta: '开始 14 天试用',
-    highlighted: true,
-  },
-  {
-    id: 'team',
-    name: 'Team',
-    monthly: 129,
-    yearly: 1290,
-    description: '多人协作与更长的审计链路。',
-    features: [
-      '不限成员',
-      '每月 500,000 次 API 调用',
-      '专属支持渠道',
-      '90 天日志保留',
-      'SSO 与审计导出',
-    ],
-    cta: '联系销售',
-  },
-];
 
 export const FEATURES = [
   {

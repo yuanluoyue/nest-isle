@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { BRAND, FAQ, FEATURES, PLANS } from '@/lib/config';
+import { BRAND, FAQ, FEATURES } from '@/lib/config';
+import { formatCny } from '@/lib/api';
+import { usePlans, planFeatures, formatNumber } from '@/lib/use-plans';
 import { Badge, Card, Container } from '@/components/ui/Primitives';
 import { ButtonLink } from '@/components/ui/Button';
 
@@ -223,57 +225,72 @@ function HowItWorks() {
 }
 
 function PricingPreview() {
+  // 与定价页共用同一个数据源：后台改价，落地页和定价页同时变
+  const { plans } = usePlans();
+
   return (
     <section className="py-24">
       <Container>
         <SectionHeading
           eyebrow="定价"
           title="按用量付费，不按坐席挖坑"
-          body="价格写在 config 里，改一行就能改价；要接 Stripe 时再接，不用现在就把计费逻辑想复杂。"
+          body="套餐与价格来自后端配置表，改价不用发版；额度随订阅自动到账。"
         />
 
         <div className="mt-14 grid gap-5 md:grid-cols-3">
-          {PLANS.map((plan) => (
-            <div
-              key={plan.id}
-              className={`relative rounded-2xl p-6 ${
-                plan.highlighted
-                  ? 'glass glow-brand border-brand-500/30'
-                  : 'glass'
-              }`}
-            >
-              {plan.highlighted ? (
-                <span className="absolute -top-3 left-6 rounded-full bg-brand-500 px-2.5 py-1 text-[11px] font-medium text-white">
-                  最受欢迎
-                </span>
-              ) : null}
-              <p className="text-sm font-medium text-white">{plan.name}</p>
-              <p className="mt-4 flex items-baseline gap-1">
-                <span className="text-3xl font-semibold tracking-tight text-white">
-                  ¥{plan.monthly}
-                </span>
-                <span className="text-sm text-slate-500">/月</span>
-              </p>
-              <p className="mt-2 text-sm text-slate-400">{plan.description}</p>
-
-              <ul className="mt-6 space-y-2.5">
-                {plan.features.map((item) => (
-                  <li key={item} className="flex gap-2 text-sm text-slate-300">
-                    <CheckIcon />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <ButtonLink
-                to="/register"
-                variant={plan.highlighted ? 'primary' : 'outline'}
-                className="mt-7 w-full"
+          {plans.map((plan) => {
+            const highlighted = plan.code === 'pro';
+            const free = plan.priceMonthly === 0;
+            return (
+              <div
+                key={plan.id}
+                className={`relative rounded-2xl p-6 ${
+                  highlighted
+                    ? 'glass glow-brand border-brand-500/30'
+                    : 'glass'
+                }`}
               >
-                {plan.cta}
-              </ButtonLink>
-            </div>
-          ))}
+                {highlighted ? (
+                  <span className="absolute -top-3 left-6 rounded-full bg-brand-500 px-2.5 py-1 text-[11px] font-medium text-white">
+                    最受欢迎
+                  </span>
+                ) : null}
+                <p className="text-sm font-medium text-white">{plan.name}</p>
+                <p className="mt-4 flex items-baseline gap-1">
+                  <span className="text-3xl font-semibold tracking-tight text-white">
+                    ¥{formatCny(plan.priceMonthly)}
+                  </span>
+                  <span className="text-sm text-slate-500">/月</span>
+                </p>
+                <p className="mt-2 text-sm text-slate-400">{plan.description}</p>
+
+                <ul className="mt-6 space-y-2.5">
+                  <li className="flex gap-2 text-sm text-slate-300">
+                    <CheckIcon />
+                    每月 {formatNumber(plan.creditsPerCycle)} 额度
+                  </li>
+                  <li className="flex gap-2 text-sm text-slate-300">
+                    <CheckIcon />
+                    {plan.maxMembers} 名成员
+                  </li>
+                  {planFeatures(plan).map((item) => (
+                    <li key={item} className="flex gap-2 text-sm text-slate-300">
+                      <CheckIcon />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+
+                <ButtonLink
+                  to={free ? '/register' : '/pricing'}
+                  variant={highlighted ? 'primary' : 'outline'}
+                  className="mt-7 w-full"
+                >
+                  {free ? '免费开始' : `选择 ${plan.name}`}
+                </ButtonLink>
+              </div>
+            );
+          })}
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-500">

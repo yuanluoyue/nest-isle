@@ -1,5 +1,6 @@
 export * from './sys-user.schema';
 export * from './sys-role.schema';
+export * from './sys-role-dept.schema';
 export * from './sys-menu.schema';
 export * from './sys-dept.schema';
 export * from './sys-dict-type.schema';
@@ -21,4 +22,7 @@ export * from './sys-ai-log.schema';
 export * from './sys-form.schema';
 export * from './sys-notification.schema';
 export * from './sys-search.schema';
+export * from './sys-billing.schema';
+export * from './sys-credit.schema';
+export * from './sys-affiliate.schema';
 export * from './relations';

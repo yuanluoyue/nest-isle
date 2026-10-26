@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BRAND, PLANS } from '@/lib/config';
+import { BRAND } from '@/lib/config';
+import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
 import { api } from '@/lib/api';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
@@ -15,7 +16,8 @@ export function AppLayout() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
-  const plan = PLANS[0];
+  // 顶栏的套餐徽章用真实订阅，不再写死「Free」
+  const { data: billing } = useBilling();
 
   const handleLogout = async () => {
     try {
@@ -57,7 +59,7 @@ export function AppLayout() {
               {user?.nickname || user?.username}
             </span>
             <span className="rounded-full border border-mint-400/30 bg-mint-400/10 px-2.5 py-1 text-xs font-medium text-mint-400">
-              {plan.name}
+              {billing?.plan?.name ?? '免费版'}
             </span>
             <button
               onClick={handleLogout}

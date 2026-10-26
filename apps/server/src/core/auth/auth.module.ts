@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
 import { PermissionService } from './permission.service';
 import { PermissionsGuard } from './permissions.guard';
+import { DataScopeService } from './data-scope.service';
 import { SessionFeatureModule } from '../../modules/monitor/session/session.module';
 import { DatabaseModule } from '../../database/database.module';
 
@@ -28,7 +29,13 @@ import { DatabaseModule } from '../../database/database.module';
     SessionFeatureModule,
     DatabaseModule,
   ],
-  providers: [JwtStrategy, PermissionService, PermissionsGuard],
-  exports: [JwtModule, PassportModule, PermissionService, PermissionsGuard],
+  providers: [JwtStrategy, PermissionService, PermissionsGuard, DataScopeService],
+  exports: [
+    JwtModule,
+    PassportModule,
+    PermissionService,
+    PermissionsGuard,
+    DataScopeService,
+  ],
 })
 export class AuthModule {}

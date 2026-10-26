@@ -116,6 +116,18 @@ export default () => {
       connectTimeout: int('DB_POOL_CONNECT_TIMEOUT', 10),
       maxLifetime: int('DB_POOL_MAX_LIFETIME', 1800),
     },
+    payment: {
+      // mock = 本地模拟通道（仍走验签，可完整跑通订阅闭环）
+      provider: str('PAYMENT_PROVIDER', 'mock'),
+      mockSecret: str('PAYMENT_MOCK_SECRET', 'mock-pay-secret-change-me'),
+    },
+    email: {
+      // console = 只写日志不发信（开发态）；接真实通道时新增 provider
+      provider: str('EMAIL_PROVIDER', 'console'),
+      from: str('EMAIL_FROM', 'no-reply@nest-isle.local'),
+      // 邮件里的链接要指向前端站点，不能是 API 域名
+      appUrl: str('APP_PUBLIC_URL', 'http://localhost:5174'),
+    },
     jwt: {
       secret: required('JWT_SECRET', 'dev-only-insecure-secret-change-me'),
       expiresIn: str('JWT_EXPIRES_IN', '7d'),

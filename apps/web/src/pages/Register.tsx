@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthShell } from '@/components/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Primitives';
@@ -9,6 +9,12 @@ import { useAuthStore } from '@/stores/auth';
 export function RegisterPage() {
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
+  const [params] = useSearchParams();
+
+  // 推广码：从 /register?aff=CODE 带过来，注册那一刻绑定推荐关系（后端永久归属）
+  const affiliateCode = params.get('aff')?.trim().toUpperCase() || undefined;
+  // 从定价页跳过来时会带 plan，注册完直接把用户送回定价页继续下单
+  const pendingPlan = params.get('plan');
 
   const [form, setForm] = useState({
     username: '',
@@ -45,9 +51,10 @@ export function RegisterPage() {
         username: form.username.trim(),
         password: form.password,
         email: form.email.trim() || undefined,
+        affiliateCode,
       });
       setSession(result);
-      navigate('/dashboard');
+      navigate(pendingPlan ? '/pricing' : '/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : '注册失败');
     } finally {
@@ -69,6 +76,20 @@ export function RegisterPage() {
       }
     >
       <form onSubmit={submit} className="space-y-4">
+        {affiliateCode ? (
+          <div className="rounded-xl border border-brand-500/30 bg-brand-500/10 px-3.5 py-2.5 text-xs text-brand-200">
+            邀请码 <code className="font-mono">{affiliateCode}</code> 已生效，
+            注册后推荐关系自动绑定。
+          </div>
+        ) : null}
+
+        {pendingPlan ? (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-slate-300">
+            你选择了 <span className="font-medium text-white">{pendingPlan}</span>{' '}
+            套餐，注册完成后会回到定价页完成支付。
+          </div>
+        ) : null}
+
         <Field label="用户名" hint="字母、数字、下划线">
           <Input
             value={form.username}

@@ -26,6 +26,9 @@ const DashboardPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })),
 );
+const MockPayPage = lazy(() =>
+  import('@/pages/MockPay').then((m) => ({ default: m.MockPayPage })),
+);
 
 /** 独立页面（不在任何 layout 内）的加载兜底 */
 function Shell({ children }: { children: ReactNode }) {
@@ -81,6 +84,17 @@ export default function App() {
             <Shell>
               <RegisterPage />
             </Shell>
+          }
+        />
+
+        <Route
+          path="mock-pay"
+          element={
+            <RequireAuth>
+              <Shell>
+                <MockPayPage />
+              </Shell>
+            </RequireAuth>
           }
         />
 

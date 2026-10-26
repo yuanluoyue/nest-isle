@@ -21,6 +21,9 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
 import { JwtAuthGuard } from '../../core/auth/jwt-auth.guard';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import { Public } from '../../core/auth/public.decorator';
@@ -102,6 +105,47 @@ export class AuthController {
   @ApiOperation({ summary: '刷新令牌' })
   refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refresh(dto.refreshToken);
+  }
+
+  // ============ 邮箱验证 ============
+
+  @Post('email/verify/send')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({ summary: '发送邮箱验证码' })
+  sendEmailVerification(@CurrentUser() user: { id: string }) {
+    return this.authService.sendEmailVerification(user.id);
+  }
+
+  @Post('email/verify/confirm')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle(AUTH_THROTTLE)
+  @ApiOperation({ summary: '提交邮箱验证码完成验证' })
+  confirmEmailVerification(
+    @CurrentUser() user: { id: string },
+    @Body() dto: VerifyEmailDto,
+  ) {
+    return this.authService.confirmEmailVerification(user.id, dto.code);
+  }
+
+  // ============ 找回密码 ============
+
+  @Post('password/forgot')
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: '请求重置密码邮件（邮箱不存在也返回成功）' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.requestPasswordReset(dto.email);
+  }
+
+  @Post('password/reset')
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: '用邮件里的 token 设置新密码' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.password);
   }
 
   private requestContext(req: AuthenticatedRequest) {
