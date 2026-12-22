@@ -38,6 +38,7 @@ export function RegisterPage() {
     }
     if (form.password.length < 8) {
       setError('密码至少 8 位');
+      return;
     }
     // 与后端 password-policy 保持一致：只在前端挡一遍，最终以后端校验为准
     if (!/[a-zA-Z]/.test(form.password) || !/\d/.test(form.password)) {
@@ -69,7 +70,6 @@ export function RegisterPage() {
   return (
     <AuthShell
       title="创建账号"
-      subtitle="免费开始，不需要信用卡。"
       footer={
         <>
           已有账号？{' '}
@@ -82,15 +82,13 @@ export function RegisterPage() {
       <form onSubmit={submit} className="space-y-4">
         {affiliateCode ? (
           <div className="rounded-xl border border-brand-500/30 bg-brand-500/10 px-3.5 py-2.5 text-xs text-brand-200">
-            邀请码 <code className="font-mono">{affiliateCode}</code> 已生效，
-            注册后推荐关系自动绑定。
+            邀请码 <code className="font-mono">{affiliateCode}</code> 已生效
           </div>
         ) : null}
 
         {pendingPlan ? (
           <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-slate-300">
-            你选择了 <span className="font-medium text-white">{pendingPlan}</span>{' '}
-            套餐，注册完成后会回到定价页完成支付。
+            已选套餐 <span className="font-medium text-white">{pendingPlan}</span>
           </div>
         ) : null}
 
@@ -119,7 +117,7 @@ export function RegisterPage() {
             type="password"
             value={form.password}
             onChange={(e) => update('password')(e.target.value)}
-            placeholder="至少 8 位"
+            placeholder="输入密码"
             autoComplete="new-password"
             required
           />
@@ -130,7 +128,7 @@ export function RegisterPage() {
             type="password"
             value={form.confirm}
             onChange={(e) => update('confirm')(e.target.value)}
-            placeholder="至少 8 位"
+            placeholder="再次输入密码"
             autoComplete="new-password"
             required
           />
@@ -147,7 +145,7 @@ export function RegisterPage() {
         </Button>
 
         <p className="text-center text-xs leading-relaxed text-slate-500">
-          注册即表示同意服务条款与隐私政策。邮箱验证将在接入邮件服务后启用。
+          注册即表示同意服务条款与隐私政策
         </p>
       </form>
     </AuthShell>

@@ -90,9 +90,6 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     return (
       <div className="mx-auto max-w-md px-6 py-24 text-center">
         <h1 className="text-xl font-semibold text-white">请先登录</h1>
-        <p className="mt-2 text-sm text-slate-400">
-          控制台需要登录后访问，登录状态会保留 7 天。
-        </p>
         <Link
           to="/login"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-brand-500 px-5 text-sm font-medium text-white"

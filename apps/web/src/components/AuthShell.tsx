@@ -10,7 +10,7 @@ export function AuthShell({
   footer,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -23,7 +23,9 @@ export function AuthShell({
           <h1 className="text-[26px] font-semibold tracking-tight text-white">
             {title}
           </h1>
-          <p className="mt-2 text-sm text-slate-400">{subtitle}</p>
+          {subtitle ? (
+            <p className="mt-2 text-sm text-slate-400">{subtitle}</p>
+          ) : null}
 
           <div className="mt-8">{children}</div>
 

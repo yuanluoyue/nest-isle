@@ -33,7 +33,6 @@ export function LoginPage() {
   return (
     <AuthShell
       title="欢迎回来"
-      subtitle="用你的账号继续。"
       footer={
         <>
           还没有账号？{' '}

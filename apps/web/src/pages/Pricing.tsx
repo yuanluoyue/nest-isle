@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, formatCny, type Plan } from '@/lib/api';
 import { usePlans, planFeatures, formatNumber } from '@/lib/use-plans';
 import { useAuthStore } from '@/stores/auth';
-import { Badge, Container } from '@/components/ui/Primitives';
+import { Container } from '@/components/ui/Primitives';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 
@@ -55,12 +55,11 @@ export function Pricing() {
   return (
     <Container className="py-16 sm:py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <Badge>定价</Badge>
-        <h1 className="mt-5 text-[34px] leading-tight font-semibold tracking-tight text-white sm:text-[42px]">
+        <h1 className="text-[34px] leading-tight font-semibold tracking-tight text-white sm:text-[42px]">
           先免费跑起来，再决定付多少
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-slate-400">
-          所有档位都包含完整功能，区别只在用量与协作规模。年付省两个月。
+          所有档位都包含完整功能，区别只在用量与协作规模。
         </p>
 
         <div className="mt-8 inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] p-1">
@@ -230,12 +229,11 @@ export function Pricing() {
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-xs text-slate-500">
-          {offline
-            ? '暂时连不上后端，当前显示的是缓存价格。'
-            : '价格与额度来自后端 sys_plan 表，改完立刻生效，不需要重新构建前端。'}
-          当前支付通道为模拟通道，下单后可在内置收银台完成支付流程，不会产生真实扣款。
-        </p>
+        {offline ? (
+          <p className="mt-4 text-xs text-slate-500">
+            暂时连不上后端，当前显示的是缓存价格。
+          </p>
+        ) : null}
       </div>
     </Container>
   );

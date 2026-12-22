@@ -44,7 +44,6 @@ export function DashboardSkeleton() {
         <Skeleton className="h-60 lg:col-span-2" />
         <Skeleton className="h-60" />
       </div>
-      <Skeleton className="h-64" />
     </div>
   );
 }

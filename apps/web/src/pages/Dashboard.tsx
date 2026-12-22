@@ -10,33 +10,6 @@ import {
   PlanSummaryCard,
 } from '@/components/BillingPanels';
 
-const ONBOARDING = [
-  {
-    key: 'account',
-    title: '创建账号',
-    body: '已完成，双 Token 会话已生效。',
-    done: true,
-  },
-  {
-    key: 'billing',
-    title: '订阅与额度',
-    body: '套餐、订单、额度流水都已接上，支付通道目前是模拟通道。',
-    done: true,
-  },
-  {
-    key: 'brand',
-    title: '换成自己的品牌',
-    body: '改 app.constants.ts 与 lib/config.ts 里的 BRAND。',
-    done: false,
-  },
-  {
-    key: 'observe',
-    title: '打开链路追踪',
-    body: '设置 OBSERVABILITY=otel，接 Tempo 或任意 OTLP 后端。',
-    done: false,
-  },
-];
-
 export function DashboardPage() {
   const storeUser = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
@@ -59,8 +32,6 @@ export function DashboardPage() {
       alive = false;
     };
   }, [setUser]);
-
-  const doneCount = ONBOARDING.filter((item) => item.done).length;
 
   // 有缓存用户时首帧就有内容，不闪骨架；冷启动才走骨架屏
   if (loading) {
@@ -103,10 +74,6 @@ export function DashboardPage() {
               <dt className="text-slate-500">邮箱</dt>
               <dd className="truncate text-slate-200">{user?.email || '未绑定'}</dd>
             </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-slate-500">角色</dt>
-              <dd className="text-slate-200">member</dd>
-            </div>
           </dl>
 
           <div className="mt-6 space-y-2">
@@ -125,60 +92,6 @@ export function DashboardPage() {
           </div>
         </Card>
       </div>
-
-      {/* 上手清单 */}
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm text-slate-400">上线清单</p>
-            <p className="mt-1 text-xs text-slate-500">
-              从模板到一个能收款的产品，剩下的步骤在这里。
-            </p>
-          </div>
-          <span className="text-xs text-slate-400">
-            {doneCount}/{ONBOARDING.length} 完成
-          </span>
-        </div>
-
-        <ul className="mt-5 space-y-3">
-          {ONBOARDING.map((item) => (
-            <li
-              key={item.key}
-              className="flex items-start gap-3 rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3"
-            >
-              <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] ${
-                  item.done
-                    ? 'border-mint-400/40 bg-mint-400/15 text-mint-400'
-                    : 'border-white/15 text-slate-500'
-                }`}
-              >
-                {item.done ? '✓' : '·'}
-              </span>
-              <div>
-                <p
-                  className={`text-sm ${item.done ? 'text-slate-400 line-through' : 'text-slate-100'}`}
-                >
-                  {item.title}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">{item.body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      {/* 快速上手 */}
-      <Card>
-        <p className="text-sm text-slate-400">用 API 访问你的账号</p>
-        <pre className="mt-4 overflow-x-auto rounded-xl border border-white/8 bg-black/50 p-4 font-mono text-[12px] leading-relaxed text-slate-300">
-{`curl http://localhost:3000/api/v1/auth/profile \\
-  -H "Authorization: Bearer <accessToken>"`}
-        </pre>
-        <p className="mt-3 text-xs text-slate-500">
-          完整接口见 <code className="text-slate-400">/api-docs</code>（Swagger，生产环境默认关闭）。
-        </p>
-      </Card>
     </div>
   );
 }

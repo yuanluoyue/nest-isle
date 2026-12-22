@@ -94,11 +94,7 @@ export function PlanSummaryCard({
               本期至 {formatDate(data.subscription.currentPeriodEnd)}
               {data.subscription.cancelAtPeriodEnd === 1 ? ' · 到期不续费' : ''}
             </p>
-          ) : (
-            <p className="mt-1 text-xs text-slate-500">
-              还没有订阅记录，升级后额度会自动到账
-            </p>
-          )}
+          ) : null}
         </div>
         <Link
           to="/pricing"
@@ -128,9 +124,6 @@ export function PlanSummaryCard({
           style={{ width: `${Math.round(ratio * 100)}%` }}
         />
       </div>
-      <p className="mt-3 text-xs text-slate-500">
-        额度按 AI 调用消耗，余额为 0 时调用会被拒绝。订阅到期后额度按新套餐重置。
-      </p>
     </Card>
   );
 }
@@ -158,15 +151,11 @@ export function CreditHistoryCard({ compact = false }: { compact?: boolean }) {
         <p className="text-sm text-slate-400">额度流水</p>
         {loading ? (
           <span className="text-xs text-slate-500">加载中…</span>
-        ) : (
-          <span className="text-xs text-slate-500">{list.length} 条</span>
-        )}
+        ) : null}
       </div>
 
       {!loading && list.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">
-          还没有记录。调用一次 AI Playground 或升级套餐后会出现在这里。
-        </p>
+        <p className="mt-4 text-sm text-slate-500">暂无记录</p>
       ) : (
         <ul className="mt-4 divide-y divide-white/6">
           {list.map((item) => (
@@ -220,9 +209,7 @@ export function OrdersCard() {
       {loading ? (
         <p className="mt-4 text-sm text-slate-500">加载中…</p>
       ) : orders.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">
-          还没有订单。升级套餐后会生成一条。
-        </p>
+        <p className="mt-4 text-sm text-slate-500">暂无订单</p>
       ) : (
         <ul className="mt-4 divide-y divide-white/6">
           {orders.map((order) => {
@@ -295,22 +282,20 @@ export function AffiliateCard() {
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-slate-400">推广计划</p>
-          <p className="mt-1 text-xs text-slate-500">
-            对方通过你的链接注册并付费，你拿订单金额的{' '}
-            {stats ? `${(stats.commissionRate / 100).toFixed(0)}%` : '—'}{' '}
-            作为佣金。
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-slate-400">推广计划</p>
+        {stats ? (
+          <span className="text-xs text-slate-500">
+            佣金 {(stats.commissionRate / 100).toFixed(0)}%
+          </span>
+        ) : null}
       </div>
 
       {loading ? (
         <p className="mt-4 text-sm text-slate-500">加载中…</p>
       ) : !stats ? (
         <div className="mt-4">
-          <p className="text-sm text-slate-400">推广码将在首次进入时自动生成。</p>
+          <p className="text-sm text-slate-500">暂无推广码</p>
           <Button variant="outline" className="mt-3" onClick={() => void load()}>
             重试
           </Button>
@@ -354,9 +339,7 @@ export function AffiliateCard() {
           <div className="mt-5">
             <p className="text-xs text-slate-500">最近佣金</p>
             {stats.recent.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
-                还没有佣金记录。被推荐人完成付费后会出现在这里。
-              </p>
+              <p className="mt-2 text-sm text-slate-500">暂无佣金记录</p>
             ) : (
               <ul className="mt-2 divide-y divide-white/6">
                 {stats.recent.map((item) => (
@@ -379,10 +362,6 @@ export function AffiliateCard() {
               </ul>
             )}
           </div>
-
-          <p className="mt-4 text-xs text-slate-500">
-            佣金有「待确认」状态：订单支付后还有退款窗口，确认后才可结算。
-          </p>
         </>
       )}
     </Card>

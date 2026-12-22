@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
 import { Button } from '@/components/ui/Button';
-import { Card, Divider, Field, Input } from '@/components/ui/Primitives';
+import { Card, Field, Input } from '@/components/ui/Primitives';
 import {
   AffiliateCard,
   OrdersCard,
@@ -50,12 +50,7 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">账户设置</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          资料、订阅、额度和推广都在这一页。
-        </p>
-      </div>
+      <h1 className="text-2xl font-semibold tracking-tight text-white">账户设置</h1>
 
       <Card>
         <form onSubmit={save} className="space-y-5">
@@ -104,11 +99,6 @@ export function SettingsPage() {
       <AffiliateCard />
 
       <Card>
-        <p className="text-sm font-medium text-white">会话</p>
-        <p className="mt-1 text-xs text-slate-500">
-          会话存在 Redis，可被管理员强制下线；本地退出会同时清掉刷新令牌。
-        </p>
-        <Divider className="my-5" />
         <Button
           variant="outline"
           onClick={async () => {

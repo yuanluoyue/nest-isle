@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, formatCny, type Order } from '@/lib/api';
 import { Logo } from '@/components/SiteChrome';
 import { Button } from '@/components/ui/Button';
@@ -62,9 +62,7 @@ export function MockPayPage() {
   return (
     <div className="flex min-h-screen flex-col bg-ink-950">
       <header className="flex items-center justify-between px-6 py-5">
-        <Link to="/">
-          <Logo />
-        </Link>
+        <Logo />
         <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs text-amber-200">
           模拟通道 · 不会真实扣款
         </span>
@@ -86,10 +84,6 @@ export function MockPayPage() {
                 </svg>
               </div>
               <h1 className="mt-5 text-lg font-semibold text-white">支付成功</h1>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                订阅已生效，额度已到账。这部分在真实通道下由支付回调完成，
-                本地走的是同一条代码路径。
-              </p>
               <Button className="mt-6 w-full" onClick={() => navigate('/settings')}>
                 查看订阅与额度
               </Button>

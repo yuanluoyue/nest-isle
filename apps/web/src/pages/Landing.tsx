@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom';
-import { BRAND, FAQ, FEATURES } from '@/lib/config';
+import { FAQ, FEATURES } from '@/lib/config';
 import { formatCny } from '@/lib/api';
 import { usePlans, planFeatures, formatNumber } from '@/lib/use-plans';
 import { Badge, Card, Container } from '@/components/ui/Primitives';
@@ -133,7 +132,7 @@ function StackStrip() {
   return (
     <section className="border-y border-white/6 bg-ink-900/40">
       <Container className="flex flex-col items-center gap-4 py-8 sm:flex-row sm:justify-between">
-        <p className="text-xs tracking-wide text-slate-500 uppercase">Built on</p>
+        <p className="text-xs tracking-wide text-slate-500">技术栈</p>
         <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2">
           {STACK.map((item) => (
             <span key={item} className="text-sm text-slate-500">
@@ -244,7 +243,7 @@ function PricingPreview() {
             return (
               <div
                 key={plan.id}
-                className={`relative rounded-2xl p-6 ${
+                className={`relative flex flex-col rounded-2xl p-6 ${
                   highlighted
                     ? 'glass glow-brand border-brand-500/30'
                     : 'glass'
@@ -264,7 +263,7 @@ function PricingPreview() {
                 </p>
                 <p className="mt-2 text-sm text-slate-400">{plan.description}</p>
 
-                <ul className="mt-6 space-y-2.5">
+                <ul className="mt-6 flex-1 space-y-2.5">
                   <li className="flex gap-2 text-sm text-slate-300">
                     <CheckIcon />
                     每月 {formatNumber(plan.creditsPerCycle)} 额度
@@ -292,10 +291,6 @@ function PricingPreview() {
             );
           })}
         </div>
-
-        <p className="mt-6 text-center text-xs text-slate-500">
-          价格是模板里的示例值 —— <Link to="/pricing" className="text-brand-400 hover:underline">定价页</Link> 支持月付/年付切换。
-        </p>
       </Container>
     </section>
   );
@@ -337,10 +332,6 @@ function FinalCta() {
           <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             今天就把第一个用户注册进来
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-400">
-            {BRAND.name} 的默认配置已经能跑通注册、登录、控制台和计费展示，
-            剩下的只是你的产品逻辑。
-          </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <ButtonLink to="/register" size="lg">
               创建账号
