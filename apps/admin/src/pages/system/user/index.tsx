@@ -421,7 +421,6 @@ const UserPage = () => {
           </Tooltip>
           <Popconfirm
             title="解除该账号的登录锁定？"
-            description="连续输错密码被锁定时使用"
             onConfirm={() => handleUnlock(record.id)}
           >
             <Tooltip title="解除锁定">

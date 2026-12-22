@@ -15,7 +15,6 @@ import {
   InputNumber,
   Tooltip,
   TreeSelect,
-  Alert,
   Select,
 } from 'antd';
 import {
@@ -298,13 +297,6 @@ const DeptPage = () => {
       </Card>
 
       <Card>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="部门决定了数据权限的可见范围"
-          description="「本部门」「本部门及以下」档位的角色按这里的分支过滤数据；C 端注册的新用户默认挂在「默认」部门下。"
-        />
         <div
           style={{
             marginBottom: 16,
@@ -378,7 +370,7 @@ const DeptPage = () => {
               <Form.Item
                 name="code"
                 label="部门标识"
-                tooltip="稳定不变的英文标识，供程序引用（默认部门为 hq）。一般不填"
+                tooltip="供程序引用的稳定英文标识"
               >
                 <Input
                   placeholder="可选，如 rd"

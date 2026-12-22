@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Form, Input, Button, Card, Alert, message } from 'antd';
+import { Form, Input, Button, Card, message } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 import { changePassword } from '../../api/auth';
 import { useAuthStore } from '../../stores/auth';
@@ -49,19 +49,7 @@ const ForcePasswordChange = () => {
       }}
     >
       <Card style={{ width: 460, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
-        <h2 style={{ marginBottom: 8 }}>请先修改密码</h2>
-        <p style={{ color: '#888', marginBottom: 16 }}>
-          当前账号
-          <strong style={{ margin: '0 4px' }}>{user?.username}</strong>
-          使用的是初始密码或管理员重置的密码，需要修改后才能继续使用后台。
-        </p>
-
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="密码至少 8 位，需同时包含字母和数字"
-        />
+        <h2 style={{ marginBottom: 24 }}>请先修改密码</h2>
 
         <Form form={form} layout="vertical" onFinish={handleSubmit} size="large">
           <Form.Item
@@ -75,6 +63,7 @@ const ForcePasswordChange = () => {
           <Form.Item
             name="newPassword"
             label="新密码"
+            extra="至少 8 位，需同时包含字母和数字"
             rules={[
               { required: true, message: '请输入新密码' },
               { min: 8, message: '密码至少 8 位' },

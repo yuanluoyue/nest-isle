@@ -395,7 +395,7 @@ const RolePage = () => {
             name="dataScope"
             label="数据范围"
             initialValue={1}
-            tooltip="决定该角色的用户在后台能看到哪些数据。多个角色取并集；无法判定时按「仅本人」处理"
+            tooltip="多个角色取并集"
           >
             <Select options={dataScopeOptions} />
           </Form.Item>

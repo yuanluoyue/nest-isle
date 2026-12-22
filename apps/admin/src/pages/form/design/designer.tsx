@@ -268,12 +268,9 @@ const FormDesignerPage = () => {
             }
           />
         </div>
-        <div style={{ marginBottom: 8, color: '#666', fontSize: 13 }}>
-          描述你需要的表单，AI 将自动生成表单 Schema。例如："创建一个员工信息采集表，包含姓名、性别、年龄、部门、入职日期、联系电话"
-        </div>
         <Input.TextArea
           rows={6}
-          placeholder="请输入表单需求描述..."
+          placeholder="如：员工信息采集表，含姓名、性别、年龄、部门、入职日期、联系电话"
           value={aiRequirement}
           onChange={(e) => setAiRequirement(e.target.value)}
           maxLength={1000}

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   App,
-  Alert,
   Button,
   Card,
   Descriptions,
@@ -15,12 +14,7 @@ import { getTenantProfile, updateTenantProfile } from '../../../api/tenant';
 import { useTenantStore } from '../../../stores/tenant';
 import type { TenantProfile, UpdateTenantParams } from '../../../types/api';
 
-/**
- * 组织信息（白标配置）。
- *
- * 定位要说清楚：这不是「多租户管理」，而是「这个部署属于谁」。
- * 单组织模式下全站只有一行数据，改完立即生效（后端有 30s 缓存）。
- */
+/** 组织信息（白标配置） */
 export default function TenantPage() {
   const { message } = App.useApp();
   const [form] = Form.useForm<UpdateTenantParams>();
@@ -60,7 +54,7 @@ export default function TenantPage() {
       const updated = await updateTenantProfile(values);
       setProfile(updated);
       setStoreProfile(updated);
-      message.success('已保存，刷新页面后侧边栏名称生效');
+      message.success('已保存');
     } finally {
       setSaving(false);
     }
@@ -70,13 +64,6 @@ export default function TenantPage() {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%', maxWidth: 880 }}>
-      <Alert
-        type="info"
-        showIcon
-        message="当前为单组织模式"
-        description="一个部署服务一个组织，数据不做租户隔离。这里的名称、Logo 会显示在侧边栏，可作为交付给不同客户时的白标配置。将来需要「一个部署服务多个组织」时，再开启多租户（参见 docs/multi-tenant.md）。"
-      />
-
       <Card title="组织信息">
         <Form form={form} layout="vertical" onFinish={onFinish} disabled={saving}>
           <Form.Item
@@ -142,10 +129,7 @@ export default function TenantPage() {
             <Typography.Text code>{profile?.code ?? '-'}</Typography.Text>
           </Descriptions.Item>
           <Descriptions.Item label="运行模式">
-            {profile?.mode === 'single' ? '单组织（single）' : '多组织（multi）'}
-          </Descriptions.Item>
-          <Descriptions.Item label="数据隔离">
-            未启用（业务表无 tenant_id）
+            {profile?.mode === 'single' ? '单组织' : '多组织'}
           </Descriptions.Item>
         </Descriptions>
       </Card>

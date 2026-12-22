@@ -179,12 +179,9 @@ const DataChangePage = () => {
           style={{
             marginBottom: 16,
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'flex-end',
           }}
         >
-          <Typography.Text type="secondary">
-            记录字段级修改，用于回答「这个值是谁在什么时候改的」
-          </Typography.Text>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>
             刷新
           </Button>

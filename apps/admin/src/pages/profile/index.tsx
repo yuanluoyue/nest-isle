@@ -208,11 +208,7 @@ const ProfilePage = () => {
         )}
       </Card>
 
-      <Card
-        style={{ maxWidth: 800, marginTop: 16 }}
-        title="修改密码"
-        extra={<span style={{ color: themeToken.colorTextTertiary, fontSize: 12 }}>修改后当前登录保持有效</span>}
-      >
+      <Card style={{ maxWidth: 800, marginTop: 16 }} title="修改密码">
         <Form
           form={pwdForm}
           layout="vertical"
