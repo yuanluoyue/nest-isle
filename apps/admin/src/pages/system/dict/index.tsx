@@ -9,11 +9,9 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   InputNumber,
-  Tooltip,
   Select,
   Empty,
 } from 'antd';
@@ -30,6 +28,8 @@ import {
   updateDictItem,
   deleteDictItem,
 } from '../../../api/dict';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { TableAction } from '../../../components/TableAction';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'green', text: '正常' },
@@ -86,7 +86,10 @@ const DictPage = () => {
   const [typeList, setTypeList] = useState<DictTypeItem[]>([]);
   const [typeTotal, setTypeTotal] = useState(0);
   const [typeLoading, setTypeLoading] = useState(false);
-  const [typeQuery, setTypeQuery] = useState<{ page: number; pageSize: number; name?: string }>({ page: 1, pageSize: 10 });
+  const [typeQuery, setTypeQuery] = useListQuery<{ page: number; pageSize: number; name?: string }>({
+    page: 1,
+    pageSize: 10,
+  });
   const [selectedType, setSelectedType] = useState<DictTypeItem | null>(null);
 
   // 字典项
@@ -285,16 +288,17 @@ const DictPage = () => {
       width: 80,
       fixed: 'right',
       render: (_, record) => (
-        <Space size={0}>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={(e) => { e.stopPropagation(); handleEditType(record); }} />
-          </Tooltip>
-          <Popconfirm title="确认删除？" onConfirm={(e) => { e?.stopPropagation(); handleDeleteType(record); }} onCancel={(e) => e?.stopPropagation()}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={(e) => e.stopPropagation()} />
-            </Tooltip>
-          </Popconfirm>
-        </Space>
+        <div onClick={(e) => e.stopPropagation()}>
+          <Space size={0}>
+            <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEditType(record)} />
+            <TableAction
+              title="删除"
+              icon={<DeleteOutlined />}
+              danger
+              confirm={{ title: '确认删除？', onConfirm: () => handleDeleteType(record) }}
+            />
+          </Space>
+        </div>
       ),
     },
   ];
@@ -319,14 +323,13 @@ const DictPage = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEditItem(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除？" onConfirm={() => handleDeleteItem(record)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEditItem(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确认删除？', onConfirm: () => handleDeleteItem(record) }}
+          />
         </Space>
       ),
     },
@@ -339,7 +342,7 @@ const DictPage = () => {
           <Space style={{ marginBottom: 12 }} wrap>
             <Input
               placeholder="名称搜索"
-              value={typeQuery.name}
+              value={typeQuery.name ?? ''}
               onChange={(e) => setTypeQuery((prev) => ({ ...prev, name: e.target.value || undefined, page: 1 }))}
               allowClear
               style={{ width: 160 }}

@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Table, Card, Button, Input, Select, Space, Tag, Row, Col, Modal, Tooltip, theme } from 'antd';
-import { ReloadOutlined, EyeOutlined } from '@ant-design/icons';
+import { Button, Input, Select, Space, Tag, Row, Col, Modal, theme } from 'antd';
+import { EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { LoginLogItem, QueryLoginLogParams } from '../../../types/api';
 import { getLoginLogList, getLoginLogDetail } from '../../../api/login-log';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'green', text: '成功' },
@@ -15,7 +19,10 @@ const LoginLogPage = () => {
   const [data, setData] = useState<LoginLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryLoginLogParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryLoginLogParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   // 详情弹窗
   const [detailOpen, setDetailOpen] = useState(false);
@@ -82,80 +89,67 @@ const LoginLogPage = () => {
       width: 60,
       fixed: 'right',
       render: (_, record) => (
-        <Tooltip title="详情">
-          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
-        </Tooltip>
+        <TableAction title="详情" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
       ),
     },
   ];
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="用户名"
-              value={query.username}
-              onChange={(e) => setQuery((prev) => ({ ...prev, username: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="IP 地址"
-              value={query.ip}
-              onChange={(e) => setQuery((prev) => ({ ...prev, ip: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '成功', value: 0 },
-                { label: '失败', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="用户名"
+            value={query.username ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, username: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="IP 地址"
+            value={query.ip ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, ip: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '成功', value: 0 },
+              { label: '失败', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<LoginLogItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1000 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+      <DataTable<LoginLogItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1000 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+      />
 
       <Modal
         title="登录日志详情"

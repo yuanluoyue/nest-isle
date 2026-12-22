@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Space,
@@ -9,17 +7,14 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   InputNumber,
-  Tooltip,
   TreeSelect,
   Select,
 } from 'antd';
 import {
   PlusOutlined,
-  ReloadOutlined,
   EditOutlined,
   DeleteOutlined,
   ApartmentOutlined,
@@ -37,6 +32,10 @@ import {
   updateDept,
   deleteDept,
 } from '../../../api/dept';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 /** 默认部门的标识，后端不允许改这个 code、也不允许删这个部门 */
 const DEFAULT_DEPT_CODE = 'hq';
@@ -57,7 +56,7 @@ const DeptPage = () => {
    */
   const [selectTree, setSelectTree] = useState<DeptItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryDeptParams>({});
+  const [query, setQuery] = useListQuery<QueryDeptParams>({});
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -231,37 +230,30 @@ const DeptPage = () => {
       render: (_, record) => {
         const isDefault = record.code === DEFAULT_DEPT_CODE;
         return (
-          <Space size="small">
-            <Tooltip title="新增子部门">
-              <Button
-                type="link"
-                size="small"
-                icon={<ApartmentOutlined />}
-                onClick={() => handleAdd(record.id)}
-              />
-            </Tooltip>
-            <Tooltip title="编辑">
-              <Button
-                type="link"
-                size="small"
-                icon={<EditOutlined />}
-                onClick={() => handleEdit(record)}
-              />
-            </Tooltip>
+          <Space size={0}>
+            <TableAction
+              title="新增子部门"
+              icon={<ApartmentOutlined />}
+              onClick={() => handleAdd(record.id)}
+            />
+            <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
             {isDefault ? (
-              <Tooltip title="默认部门不能删除（新用户默认挂在这里）">
-                <Button type="link" size="small" disabled icon={<DeleteOutlined />} />
-              </Tooltip>
+              <TableAction
+                title="默认部门不能删除（新用户默认挂在这里）"
+                icon={<DeleteOutlined />}
+                disabled
+              />
             ) : (
-              <Popconfirm
-                title="确定删除该部门吗？"
-                description="部门下的用户会自动转移到上级部门"
-                onConfirm={() => handleDelete(record)}
-              >
-                <Tooltip title="删除">
-                  <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-                </Tooltip>
-              </Popconfirm>
+              <TableAction
+                title="删除"
+                icon={<DeleteOutlined />}
+                danger
+                confirm={{
+                  title: '确定删除该部门吗？',
+                  description: '部门下的用户会自动转移到上级部门',
+                  onConfirm: () => handleDelete(record),
+                }}
+              />
             )}
           </Space>
         );
@@ -271,64 +263,52 @@ const DeptPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16} align="middle">
-          <Col>
-            <Input
-              placeholder="部门名称"
-              value={query.name}
-              onChange={(e) =>
-                setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))
-              }
-              onPressEnter={fetchData}
-              allowClear
-              style={{ width: 180 }}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={fetchData}>
-                搜索
-              </Button>
-              <Button onClick={() => setQuery({})}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="部门名称"
+            value={query.name ?? ''}
+            onChange={(e) =>
+              setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))
+            }
+            onPressEnter={fetchData}
+            allowClear
+            style={{ width: 180 }}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={fetchData}>
+              搜索
+            </Button>
+            <Button onClick={() => setQuery({})}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div
-          style={{
-            marginBottom: 16,
-            display: 'flex',
-            justifyContent: 'space-between',
-          }}
-        >
+      <DataTable<DeptItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={treeData}
+        loading={loading}
+        scroll={{ x: 1240 }}
+        paginated={false}
+        expandable={
+          isTree
+            ? {
+                expandedRowKeys: expandedKeys,
+                onExpandedRowsChange: (keys) =>
+                  setExpandedKeys(keys as string[]),
+              }
+            : undefined
+        }
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => handleAdd()}>
             新增部门
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table<DeptItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={treeData}
-          loading={loading}
-          scroll={{ x: 1240 }}
-          pagination={false}
-          expandable={
-            isTree
-              ? {
-                  expandedRowKeys: expandedKeys,
-                  onExpandedRowsChange: (keys) =>
-                    setExpandedKeys(keys as string[]),
-                }
-              : undefined
-          }
-        />
-      </Card>
+        }
+      />
 
       <Modal
         title={editRecord ? '编辑部门' : '新增部门'}

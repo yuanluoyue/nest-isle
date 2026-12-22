@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -10,20 +8,22 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   InputNumber,
-  Tooltip,
   Badge,
   Switch,
   Alert,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { AiModelItem, AiProviderItem, QueryAiModelParams, CreateAiModelParams, UpdateAiModelParams } from '../../../types/api';
 import { getModelList, createModel, updateModel, deleteModel } from '../../../api/ai-model';
 import { getProviderList } from '../../../api/ai-provider';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const modelTypeColorMap: Record<string, string> = {
   chat: 'blue',
@@ -34,7 +34,10 @@ const ModelPage = () => {
   const [data, setData] = useState<AiModelItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryAiModelParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryAiModelParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['enabled'] },
+  );
 
   // Provider 列表
   const [providers, setProviders] = useState<AiProviderItem[]>([]);
@@ -187,14 +190,13 @@ const ModelPage = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record.id)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确认删除？', onConfirm: () => handleDelete(record.id) }}
+          />
         </Space>
       ),
     },
@@ -202,77 +204,66 @@ const ModelPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Select
-              placeholder="Provider"
-              value={query.providerId}
-              onChange={(v) => setQuery((prev) => ({ ...prev, providerId: v }))}
-              allowClear
-              style={{ width: 180 }}
-              options={providers.map((p) => ({ label: p.name, value: p.id }))}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="模型类型"
-              value={query.modelType}
-              onChange={(v) => setQuery((prev) => ({ ...prev, modelType: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: 'Chat', value: 'chat' },
-                { label: 'Embedding', value: 'embedding' },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="启用状态"
-              value={query.enabled}
-              onChange={(v) => setQuery((prev) => ({ ...prev, enabled: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '启用', value: 0 },
-                { label: '禁用', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
-
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <SearchCard>
+        <Col>
+          <Select
+            placeholder="Provider"
+            value={query.providerId}
+            onChange={(v) => setQuery((prev) => ({ ...prev, providerId: v }))}
+            allowClear
+            style={{ width: 180 }}
+            options={providers.map((p) => ({ label: p.name, value: p.id }))}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="模型类型"
+            value={query.modelType}
+            onChange={(v) => setQuery((prev) => ({ ...prev, modelType: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: 'Chat', value: 'chat' },
+              { label: 'Embedding', value: 'embedding' },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="启用状态"
+            value={query.enabled}
+            onChange={(v) => setQuery((prev) => ({ ...prev, enabled: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '启用', value: 0 },
+              { label: '禁用', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
           <Space>
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
           </Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<AiModelItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 900 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        </Col>
+      </SearchCard>
+
+      <DataTable<AiModelItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 900 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
+        }
+      />
 
       <Modal
         title={editRecord ? '编辑模型' : '新增模型'}

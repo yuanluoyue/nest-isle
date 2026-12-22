@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -10,19 +8,21 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   Tree,
   InputNumber,
-  Tooltip,
   TreeSelect,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, SafetyOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SafetyOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { RoleItem, CreateRoleParams, QueryRoleParams, MenuItem, DeptItem } from '../../../types/api';
 import { getRoleList, createRole, updateRole, deleteRole, assignRoleMenus, getMenuTree, getRoleDetail } from '../../../api/role';
 import { getDeptTree } from '../../../api/dept';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 /** 数据范围档位，与后端 sys_role.data_scope 一一对应 */
 const dataScopeMap: Record<number, { text: string; color?: string }> = {
@@ -50,7 +50,10 @@ const RolePage = () => {
   const [data, setData] = useState<RoleItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryRoleParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryRoleParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   // 新增/编辑弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -266,19 +269,20 @@ const RolePage = () => {
       width: 140,
       fixed: 'right',
       render: (_, record) => (
-        <Space size="small">
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Tooltip title="分配权限">
-            <Button type="link" size="small" icon={<SafetyOutlined />} onClick={() => handleAssignPerm(record)} />
-          </Tooltip>
+        <Space size={0}>
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="分配权限"
+            icon={<SafetyOutlined />}
+            onClick={() => handleAssignPerm(record)}
+          />
           {record.code !== 'admin' && (
-            <Popconfirm title="确定删除该角色吗？" onConfirm={() => handleDelete(record.id)}>
-              <Tooltip title="删除">
-                <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-              </Tooltip>
-            </Popconfirm>
+            <TableAction
+              title="删除"
+              icon={<DeleteOutlined />}
+              danger
+              confirm={{ title: '确定删除该角色吗？', onConfirm: () => handleDelete(record.id) }}
+            />
           )}
         </Space>
       ),
@@ -287,72 +291,63 @@ const RolePage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="角色名称"
-              value={query.name}
-              onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="角色编码"
-              value={query.code}
-              onChange={(e) => setQuery((prev) => ({ ...prev, code: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '正常', value: 0 },
-                { label: '禁用', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="角色名称"
+            value={query.name ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="角色编码"
+            value={query.code ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, code: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '正常', value: 0 },
+              { label: '禁用', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<RoleItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1000 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增角色</Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<RoleItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1000 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       {/* 新增/编辑弹窗 */}
       <Modal

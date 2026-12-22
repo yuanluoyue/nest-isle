@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -9,18 +7,15 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   InputNumber,
-  Tooltip,
   Badge,
   Typography,
   Alert,
 } from 'antd';
 import {
   PlusOutlined,
-  ReloadOutlined,
   EditOutlined,
   DeleteOutlined,
   CloudUploadOutlined,
@@ -39,6 +34,10 @@ import {
   updatePlan,
   deletePlan,
 } from '../../../api/plan';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 /** 分 → 元，只用于展示 */
 const fenToYuan = (fen: number | null | undefined) =>
@@ -52,10 +51,10 @@ const PlanPage = () => {
   const [data, setData] = useState<PlanItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryPlanParams>({
-    page: 1,
-    pageSize: 10,
-  });
+  const [query, setQuery] = useListQuery<QueryPlanParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editRecord, setEditRecord] = useState<PlanItem | null>(null);
@@ -230,55 +229,34 @@ const PlanPage = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
-          <Tooltip title="编辑">
-            <Button
-              type="link"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => handleEdit(record)}
-            />
-          </Tooltip>
-          <Popconfirm
-            title={record.status === 0 ? '下架该套餐？' : '上架该套餐？'}
-            description={
-              record.status === 0
-                ? '定价页将不再展示，已付费用户的订阅不受影响'
-                : '上架后会立即出现在定价页'
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title={record.status === 0 ? '下架' : '上架'}
+            icon={
+              record.status === 0 ? <CloudDownloadOutlined /> : <CloudUploadOutlined />
             }
-            onConfirm={() => handleToggleStatus(record)}
-          >
-            <Tooltip title={record.status === 0 ? '下架' : '上架'}>
-              <Button
-                type="link"
-                size="small"
-                icon={
-                  record.status === 0 ? (
-                    <CloudDownloadOutlined />
-                  ) : (
-                    <CloudUploadOutlined />
-                  )
-                }
-              />
-            </Tooltip>
-          </Popconfirm>
-          <Popconfirm
-            title="确认删除？"
-            description={
-              record.activeSubscriptions > 0
-                ? `还有 ${record.activeSubscriptions} 个生效订阅，删除会被拒绝`
-                : '仅未产生过订单的套餐可删除'
-            }
-            onConfirm={() => handleDelete(record.id)}
-          >
-            <Tooltip title="删除">
-              <Button
-                type="link"
-                size="small"
-                danger
-                icon={<DeleteOutlined />}
-              />
-            </Tooltip>
-          </Popconfirm>
+            confirm={{
+              title: record.status === 0 ? '下架该套餐？' : '上架该套餐？',
+              description:
+                record.status === 0
+                  ? '定价页将不再展示，已付费用户的订阅不受影响'
+                  : '上架后会立即出现在定价页',
+              onConfirm: () => handleToggleStatus(record),
+            }}
+          />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{
+              title: '确认删除？',
+              description:
+                record.activeSubscriptions > 0
+                  ? `还有 ${record.activeSubscriptions} 个生效订阅，删除会被拒绝`
+                  : '仅未产生过订单的套餐可删除',
+              onConfirm: () => handleDelete(record.id),
+            }}
+          />
         </Space>
       ),
     },
@@ -286,80 +264,64 @@ const PlanPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="名称或标识"
-              value={query.keyword}
-              onChange={(e) =>
-                setQuery((prev) => ({
-                  ...prev,
-                  keyword: e.target.value || undefined,
-                }))
-              }
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 200 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '上架', value: 0 },
-                { label: '下架', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>
-                搜索
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="名称或标识"
+            value={query.keyword ?? ''}
+            onChange={(e) =>
+              setQuery((prev) => ({
+                ...prev,
+                keyword: e.target.value || undefined,
+              }))
+            }
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 200 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '上架', value: 0 },
+              { label: '下架', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>
+              搜索
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div
-          style={{
-            marginBottom: 16,
-            display: 'flex',
-            justifyContent: 'space-between',
-          }}
-        >
+      <DataTable<PlanItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 900 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) =>
+          setQuery((prev) => ({ ...prev, page, pageSize }))
+        }
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新增套餐
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table<PlanItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 900 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) =>
-              setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       <Modal
         title={editRecord ? '编辑套餐' : '新增套餐'}

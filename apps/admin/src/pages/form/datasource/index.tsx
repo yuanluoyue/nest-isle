@@ -1,8 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -10,14 +8,11 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
-  Row,
   Col,
-  Tooltip,
   Alert,
   theme,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type {
   FormDatasourceItem,
@@ -32,6 +27,10 @@ import {
   deleteFormDatasource,
   getDatasourceData,
 } from '../../../api/form-datasource';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const typeOptions = [
   { label: '字典', value: 'dict' },
@@ -50,7 +49,7 @@ const FormDatasourcePage = () => {
   const [data, setData] = useState<FormDatasourceItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryFormDatasourceParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryFormDatasourceParams>({ page: 1, pageSize: 10 });
 
   // 新增/编辑弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -203,18 +202,20 @@ const FormDatasourcePage = () => {
       width: 140,
       fixed: 'right',
       render: (_, record) => (
-        <Space size="small">
-          <Tooltip title="测试">
-            <Button type="link" size="small" icon={<ThunderboltOutlined />} loading={testLoading} onClick={() => handleTest(record)} />
-          </Tooltip>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm title="确定删除该数据源吗？" onConfirm={() => handleDelete(record.id)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+        <Space size={0}>
+          <TableAction
+            title="测试"
+            icon={<ThunderboltOutlined />}
+            loading={testLoading}
+            onClick={() => handleTest(record)}
+          />
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确定删除该数据源吗？', onConfirm: () => handleDelete(record.id) }}
+          />
         </Space>
       ),
     },
@@ -222,65 +223,54 @@ const FormDatasourcePage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="名称"
-              value={query.name}
-              onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="类型"
-              value={query.type}
-              onChange={(v) => setQuery((prev) => ({ ...prev, type: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={typeOptions}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>
-                搜索
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="名称"
+            value={query.name ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="类型"
+            value={query.type}
+            onChange={(v) => setQuery((prev) => ({ ...prev, type: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={typeOptions}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>
+              搜索
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<FormDatasourceItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 900 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新增数据源
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table<FormDatasourceItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 900 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       {/* 新增/编辑弹窗 */}
       <Modal

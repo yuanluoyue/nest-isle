@@ -1,25 +1,24 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
   Button,
   Input,
   Select,
   Tag,
   message,
-  Popconfirm,
-  Tooltip,
   Badge,
-  Card,
-  Row,
   Col,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { LogoutOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { LogoutOutlined, SearchOutlined } from '@ant-design/icons';
 import type { SessionItem, QuerySessionParams } from '../../../types/api';
 import { getSessionList, forceLogout } from '../../../api/session';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/zh-cn';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 dayjs.extend(relativeTime);
 dayjs.locale('zh-cn');
@@ -33,7 +32,7 @@ export default function SessionPage() {
   const [data, setData] = useState<SessionItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QuerySessionParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QuerySessionParams>({ page: 1, pageSize: 10 });
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -119,73 +118,61 @@ export default function SessionPage() {
       fixed: 'right',
       render: (_, record) =>
         record.online ? (
-          <Popconfirm
-            title="确认强制下线？"
-            onConfirm={() => handleForceLogout(record.id)}
-          >
-            <Tooltip title="强制下线">
-              <Button type="link" size="small" danger icon={<LogoutOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction
+            title="强制下线"
+            icon={<LogoutOutlined />}
+            danger
+            confirm={{ title: '确认强制下线？', onConfirm: () => handleForceLogout(record.id) }}
+          />
         ) : null,
     },
   ];
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="IP 地址"
-              allowClear
-              prefix={<SearchOutlined />}
-              style={{ width: 160 }}
-              onChange={(e) =>
-                setQuery((q) => ({ ...q, ip: e.target.value || undefined, page: 1 }))
-              }
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="用户类型"
-              allowClear
-              style={{ width: 120 }}
-              onChange={(v) => setQuery((q) => ({ ...q, userType: v, page: 1 }))}
-              options={[
-                { label: '管理员', value: 'admin' },
-                { label: '用户', value: 'user' },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Button onClick={() => setQuery({ page: 1, pageSize: 10 })}>重置</Button>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="IP 地址"
+            allowClear
+            prefix={<SearchOutlined />}
+            style={{ width: 160 }}
+            value={query.ip ?? ''}
+            onChange={(e) =>
+              setQuery((q) => ({ ...q, ip: e.target.value || undefined, page: 1 }))
+            }
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="用户类型"
+            allowClear
+            style={{ width: 120 }}
+            value={query.userType}
+            onChange={(v) => setQuery((q) => ({ ...q, userType: v, page: 1 }))}
+            options={[
+              { label: '管理员', value: 'admin' },
+              { label: '用户', value: 'user' },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Button onClick={() => setQuery({ page: 1, pageSize: 10 })}>重置</Button>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1080 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((q) => ({ ...q, page, pageSize })),
-          }}
-        />
-      </Card>
+      <DataTable<SessionItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1080 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((q) => ({ ...q, page, pageSize }))}
+        onRefresh={fetchData}
+      />
     </div>
   );
 }

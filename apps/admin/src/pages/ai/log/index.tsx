@@ -1,21 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Select,
   Space,
-  Row,
   Col,
   Badge,
 } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { AiLogItem, QueryAiLogParams, AiProviderItem, AiModelItem } from '../../../types/api';
 import { getAiLogList } from '../../../api/ai-log';
 import { getProviderList } from '../../../api/ai-provider';
 import { getModelList } from '../../../api/ai-model';
 import dayjs from 'dayjs';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'green', text: '成功' },
@@ -26,7 +25,10 @@ const AiLogPage = () => {
   const [data, setData] = useState<AiLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryAiLogParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryAiLogParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   // 筛选下拉数据
   const [providers, setProviders] = useState<AiProviderItem[]>([]);
@@ -116,73 +118,62 @@ const AiLogPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Select
-              placeholder="Provider"
-              value={query.providerId}
-              onChange={(v) => setQuery((prev) => ({ ...prev, providerId: v }))}
-              allowClear
-              style={{ width: 180 }}
-              options={providers.map((p) => ({ label: p.name, value: p.id }))}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="模型"
-              value={query.modelId}
-              onChange={(v) => setQuery((prev) => ({ ...prev, modelId: v }))}
-              allowClear
-              style={{ width: 200 }}
-              showSearch
-              optionFilterProp="label"
-              options={models.map((m) => ({ label: m.displayName || m.name, value: m.id }))}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '成功', value: 0 },
-                { label: '失败', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Select
+            placeholder="Provider"
+            value={query.providerId}
+            onChange={(v) => setQuery((prev) => ({ ...prev, providerId: v }))}
+            allowClear
+            style={{ width: 180 }}
+            options={providers.map((p) => ({ label: p.name, value: p.id }))}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="模型"
+            value={query.modelId}
+            onChange={(v) => setQuery((prev) => ({ ...prev, modelId: v }))}
+            allowClear
+            style={{ width: 200 }}
+            showSearch
+            optionFilterProp="label"
+            options={models.map((m) => ({ label: m.displayName || m.name, value: m.id }))}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '成功', value: 0 },
+              { label: '失败', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<AiLogItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1200 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+      <DataTable<AiLogItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1200 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+      />
     </div>
   );
 };

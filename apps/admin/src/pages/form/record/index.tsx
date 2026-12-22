@@ -1,15 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Space,
   message,
-  Popconfirm,
-  Row,
   Col,
-  Tooltip,
   Select,
   Drawer,
   Descriptions,
@@ -17,20 +12,24 @@ import {
   Empty,
   theme,
 } from 'antd';
-import { ReloadOutlined, DeleteOutlined, EyeOutlined, DesktopOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EyeOutlined, DesktopOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { FormRecordItem, QueryFormRecordParams, FormItem } from '../../../types/api';
 import { getFormRecordList, deleteFormRecord } from '../../../api/form-record';
 import { getFormList, getFormDetail } from '../../../api/form';
 import { resolveSchemaDatasources } from '../../../utils/datasource';
 import FormRender, { useForm } from 'form-render';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const FormRecordPage = () => {
   const { token } = theme.useToken();
   const [data, setData] = useState<FormRecordItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryFormRecordParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryFormRecordParams>({ page: 1, pageSize: 10 });
 
   // 表单列表（用于筛选）
   const [formOptions, setFormOptions] = useState<FormItem[]>([]);
@@ -153,18 +152,15 @@ const FormRecordPage = () => {
       width: 120,
       fixed: 'right',
       render: (_, record) => (
-        <Space size="small">
-          <Tooltip title="预览">
-            <Button type="link" size="small" icon={<DesktopOutlined />} onClick={() => handlePreview(record)} />
-          </Tooltip>
-          <Tooltip title="详情">
-            <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
-          </Tooltip>
-          <Popconfirm title="确定删除该记录吗？" onConfirm={() => handleDelete(record.id)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+        <Space size={0}>
+          <TableAction title="预览" icon={<DesktopOutlined />} onClick={() => handlePreview(record)} />
+          <TableAction title="详情" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确定删除该记录吗？', onConfirm: () => handleDelete(record.id) }}
+          />
         </Space>
       ),
     },
@@ -172,51 +168,38 @@ const FormRecordPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Select
-              placeholder="选择表单"
-              value={query.formId}
-              onChange={(v) => setQuery((prev) => ({ ...prev, formId: v, page: 1 }))}
-              allowClear
-              style={{ width: 200 }}
-              options={formOptions.map((f) => ({ label: f.name, value: f.id }))}
-              showSearch
-              filterOption={(input, option) => (option?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-            />
-          </Col>
-          <Col>
-            <Button type="primary" onClick={() => fetchData()}>
-              搜索
-            </Button>
-          </Col>
-        </Row>
-      </Card>
-
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
+      <SearchCard>
+        <Col>
+          <Select
+            placeholder="选择表单"
+            value={query.formId}
+            onChange={(v) => setQuery((prev) => ({ ...prev, formId: v, page: 1 }))}
+            allowClear
+            style={{ width: 200 }}
+            options={formOptions.map((f) => ({ label: f.name, value: f.id }))}
+            showSearch
+            filterOption={(input, option) => (option?.label as string)?.toLowerCase().includes(input.toLowerCase())}
+          />
+        </Col>
+        <Col>
+          <Button type="primary" onClick={() => fetchData()}>
+            搜索
           </Button>
-        </div>
-        <Table<FormRecordItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 800 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        </Col>
+      </SearchCard>
+
+      <DataTable<FormRecordItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 800 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+      />
 
       {/* 详情抽屉 */}
       <Drawer

@@ -1,21 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
   Space,
   Tag,
-  Row,
   Col,
   Typography,
   Empty,
 } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { DataChangeItem, QueryDataChangeParams } from '../../../types/api';
 import { getDataChangeList } from '../../../api/data-change';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
 
 const actionMap: Record<string, { color: string; text: string }> = {
   create: { color: 'green', text: '新增' },
@@ -45,7 +44,7 @@ const DataChangePage = () => {
   const [data, setData] = useState<DataChangeItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryDataChangeParams>({
+  const [query, setQuery] = useListQuery<QueryDataChangeParams>({
     page: 1,
     pageSize: 20,
   });
@@ -114,131 +113,113 @@ const DataChangePage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Select
-              placeholder="对象"
-              value={query.tableName}
-              onChange={(v) =>
-                setQuery((prev) => ({ ...prev, tableName: v, page: 1 }))
-              }
-              allowClear
-              style={{ width: 160 }}
-              options={Object.entries(tableLabelMap).map(([value, label]) => ({
-                label,
-                value,
-              }))}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="动作"
-              value={query.action}
-              onChange={(v) =>
-                setQuery((prev) => ({ ...prev, action: v, page: 1 }))
-              }
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '新增', value: 'create' },
-                { label: '修改', value: 'update' },
-                { label: '删除', value: 'delete' },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="记录 ID"
-              value={query.recordId}
-              onChange={(e) =>
-                setQuery((prev) => ({
-                  ...prev,
-                  recordId: e.target.value || undefined,
-                }))
-              }
-              allowClear
-              style={{ width: 280 }}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={() => setQuery((p) => ({ ...p, page: 1 }))}>
-                搜索
-              </Button>
-              <Button onClick={() => setQuery({ page: 1, pageSize: 20 })}>
-                重置
-              </Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Select
+            placeholder="对象"
+            value={query.tableName}
+            onChange={(v) =>
+              setQuery((prev) => ({ ...prev, tableName: v, page: 1 }))
+            }
+            allowClear
+            style={{ width: 160 }}
+            options={Object.entries(tableLabelMap).map(([value, label]) => ({
+              label,
+              value,
+            }))}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="动作"
+            value={query.action}
+            onChange={(v) =>
+              setQuery((prev) => ({ ...prev, action: v, page: 1 }))
+            }
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '新增', value: 'create' },
+              { label: '修改', value: 'update' },
+              { label: '删除', value: 'delete' },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="记录 ID"
+            value={query.recordId ?? ''}
+            onChange={(e) =>
+              setQuery((prev) => ({
+                ...prev,
+                recordId: e.target.value || undefined,
+              }))
+            }
+            allowClear
+            style={{ width: 280 }}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={() => setQuery((p) => ({ ...p, page: 1 }))}>
+              搜索
+            </Button>
+            <Button onClick={() => setQuery({ page: 1, pageSize: 20 })}>
+              重置
+            </Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div
-          style={{
-            marginBottom: 16,
-            display: 'flex',
-            justifyContent: 'flex-end',
-          }}
-        >
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-
-        <Table<DataChangeItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1000 }}
-          expandable={{
-            expandRowByClick: true,
-            expandedRowRender: (record) => {
-              const changes = record.changes ?? [];
-              if (!changes.length) {
-                return <Empty description="没有字段级差异" />;
-              }
-              return (
-                <table style={{ width: '100%', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ color: '#888', textAlign: 'left' }}>
-                      <th style={{ width: 160, padding: '4px 8px' }}>字段</th>
-                      <th style={{ padding: '4px 8px' }}>改前</th>
-                      <th style={{ padding: '4px 8px' }}>改后</th>
+      <DataTable<DataChangeItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1000 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) =>
+          setQuery((prev) => ({ ...prev, page, pageSize }))
+        }
+        onRefresh={fetchData}
+        expandable={{
+          expandRowByClick: true,
+          expandedRowRender: (record) => {
+            const changes = record.changes ?? [];
+            if (!changes.length) {
+              return <Empty description="没有字段级差异" />;
+            }
+            return (
+              <table style={{ width: '100%', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ color: '#888', textAlign: 'left' }}>
+                    <th style={{ width: 160, padding: '4px 8px' }}>字段</th>
+                    <th style={{ padding: '4px 8px' }}>改前</th>
+                    <th style={{ padding: '4px 8px' }}>改后</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {changes.map((item) => (
+                    <tr key={item.field}>
+                      <td style={{ padding: '4px 8px' }}>
+                        {item.label ?? item.field}
+                      </td>
+                      <td style={{ padding: '4px 8px', color: '#cf1322' }}>
+                        {renderValue(item.before)}
+                      </td>
+                      <td style={{ padding: '4px 8px', color: '#389e0d' }}>
+                        {renderValue(item.after)}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {changes.map((item) => (
-                      <tr key={item.field}>
-                        <td style={{ padding: '4px 8px' }}>
-                          {item.label ?? item.field}
-                        </td>
-                        <td style={{ padding: '4px 8px', color: '#cf1322' }}>
-                          {renderValue(item.before)}
-                        </td>
-                        <td style={{ padding: '4px 8px', color: '#389e0d' }}>
-                          {renderValue(item.after)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              );
-            },
-          }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) =>
-              setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+                  ))}
+                </tbody>
+              </table>
+            );
+          },
+        }}
+      />
     </div>
   );
 };

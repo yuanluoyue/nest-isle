@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -10,17 +8,19 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   InputNumber,
-  Tooltip,
   TreeSelect,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, ApartmentOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, ApartmentOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { MenuItem, CreateMenuParams, QueryMenuParams } from '../../../types/api';
 import { getMenuList, createMenu, updateMenu, deleteMenu } from '../../../api/menu';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const typeMap: Record<number, { color: string; text: string }> = {
   0: { color: '', text: '目录' },
@@ -36,7 +36,7 @@ const statusMap: Record<number, { color: string; text: string }> = {
 const MenuPage = () => {
   const [data, setData] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryMenuParams>({});
+  const [query, setQuery] = useListQuery<QueryMenuParams>({}, { numbers: ['type', 'status'] });
 
   // 弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -201,20 +201,21 @@ const MenuPage = () => {
       width: 140,
       fixed: 'right',
       render: (_, record) => (
-        <Space size="small">
+        <Space size={0}>
           {record.type !== 2 && (
-            <Tooltip title="新增子菜单">
-              <Button type="link" size="small" icon={<ApartmentOutlined />} onClick={() => handleAdd(record.id)} />
-            </Tooltip>
+            <TableAction
+              title="新增子菜单"
+              icon={<ApartmentOutlined />}
+              onClick={() => handleAdd(record.id)}
+            />
           )}
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm title="确定删除该菜单吗？" onConfirm={() => handleDelete(record.id)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确定删除该菜单吗？', onConfirm: () => handleDelete(record.id) }}
+          />
         </Space>
       ),
     },
@@ -222,69 +223,65 @@ const MenuPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="菜单名称"
-              value={query.name}
-              onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="类型"
-              value={query.type}
-              onChange={(v) => setQuery((prev) => ({ ...prev, type: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '目录', value: 0 },
-                { label: '菜单', value: 1 },
-                { label: '按钮', value: 2 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '正常', value: 0 },
-                { label: '禁用', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="菜单名称"
+            value={query.name ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="类型"
+            value={query.type}
+            onChange={(v) => setQuery((prev) => ({ ...prev, type: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '目录', value: 0 },
+              { label: '菜单', value: 1 },
+              { label: '按钮', value: 2 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '正常', value: 0 },
+              { label: '禁用', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<MenuItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1300 }}
+        paginated={false}
+        defaultExpandAllRows
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => handleAdd()}>新增菜单</Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<MenuItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1300 }}
-          pagination={false}
-          defaultExpandAllRows
-        />
-      </Card>
+        }
+      />
 
       {/* 新增/编辑弹窗 */}
       <Modal

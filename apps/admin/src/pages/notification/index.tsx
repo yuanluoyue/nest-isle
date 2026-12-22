@@ -1,21 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Space,
   Tag,
   message,
-  Popconfirm,
-  Row,
   Col,
   Select,
-  Tooltip,
   Drawer,
   Typography,
   theme,
 } from 'antd';
-import { ReloadOutlined, DeleteOutlined, EyeOutlined, CheckOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EyeOutlined, CheckOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { NotificationReceiverItem, QueryNotificationParams } from '../../types/api';
 import {
@@ -26,6 +21,10 @@ import {
   deleteNotification,
 } from '../../api/notification';
 import { useNotificationStore } from '../../stores/notification';
+import { useListQuery } from '../../hooks/useListQuery';
+import { DataTable } from '../../components/DataTable';
+import { SearchCard } from '../../components/SearchCard';
+import { TableAction } from '../../components/TableAction';
 
 const typeMap: Record<string, { color: string; text: string }> = {
   announcement: { color: 'blue', text: '通知公告' },
@@ -53,7 +52,7 @@ const NotificationPage = () => {
   const [data, setData] = useState<NotificationReceiverItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryNotificationParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryNotificationParams>({ page: 1, pageSize: 10 });
   const fetchUnreadCount = useNotificationStore((s) => s.fetchUnreadCount);
 
   // 详情抽屉
@@ -184,109 +183,82 @@ const NotificationPage = () => {
       width: 120,
       fixed: 'right',
       render: (_, record) => (
-        <Space size={0}>
-          <Tooltip title="详情">
-            <Button
-              type="link"
-              size="small"
-              icon={<EyeOutlined />}
-              onClick={() => handleDetail(record)}
+        <div onClick={(e) => e.stopPropagation()}>
+          <Space size={0}>
+            <TableAction title="详情" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
+            {record.status === 'unread' && (
+              <TableAction title="标记已读" icon={<CheckOutlined />} onClick={() => handleMarkRead(record)} />
+            )}
+            <TableAction
+              title="删除"
+              icon={<DeleteOutlined />}
+              danger
+              confirm={{ title: '确认删除？', onConfirm: () => handleDelete(record) }}
             />
-          </Tooltip>
-          {record.status === 'unread' && (
-            <Tooltip title="标记已读">
-              <Button
-                type="link"
-                size="small"
-                icon={<CheckOutlined />}
-                onClick={() => handleMarkRead(record)}
-              />
-            </Tooltip>
-          )}
-          <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
-        </Space>
+          </Space>
+        </div>
       ),
     },
   ];
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={statusOptions}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="类型"
-              value={query.type}
-              onChange={(v) => setQuery((prev) => ({ ...prev, type: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={typeOptions}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>
-                搜索
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={statusOptions}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="类型"
+            value={query.type}
+            onChange={(v) => setQuery((prev) => ({ ...prev, type: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={typeOptions}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>
+              搜索
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div
-          style={{
-            marginBottom: 16,
-            display: 'flex',
-            justifyContent: 'space-between',
-          }}
-        >
+      <DataTable<NotificationReceiverItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        onRow={(record) => ({
+          onClick: () => handleDetail(record),
+          style: { cursor: 'pointer' },
+        })}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) =>
+          setQuery((prev) => ({ ...prev, page, pageSize }))
+        }
+        onRefresh={fetchData}
+        toolbar={
           <Button
             icon={<CheckCircleOutlined />}
             onClick={handleMarkAllRead}
           >
             全部已读
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table<NotificationReceiverItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          onRow={(record) => ({
-            onClick: () => handleDetail(record),
-            style: { cursor: 'pointer' },
-          })}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) =>
-              setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       {/* 详情抽屉 */}
       <Drawer

@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   Table,
-  Card,
   Button,
   Input,
   Space,
@@ -9,16 +8,13 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   Select,
-  Tooltip,
   Drawer,
 } from 'antd';
 import {
   PlusOutlined,
-  ReloadOutlined,
   EditOutlined,
   DeleteOutlined,
   CaretRightOutlined,
@@ -38,6 +34,10 @@ import {
   runJobOnce,
   getJobLogList,
 } from '../../../api/job';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 /**
  * 纯前端 Cron 表达式翻译（支持 5 位和 6 位格式）
  */
@@ -158,7 +158,11 @@ const JobPage = () => {
   const [data, setData] = useState<JobItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryJobParams>({ page: 1, pageSize: 10 });
+  // 主列表查询走 URL；日志抽屉的 logQuery 保持本地状态，避免两者共用参数互相覆盖
+  const [query, setQuery] = useListQuery<QueryJobParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   // 新增/编辑弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -340,28 +344,19 @@ const JobPage = () => {
       render: (_, record) => (
         <Space size={0}>
           {record.status === 0 ? (
-            <Tooltip title="启动">
-              <Button type="link" size="small" icon={<CaretRightOutlined />} onClick={() => handleStart(record)} />
-            </Tooltip>
+            <TableAction title="启动" icon={<CaretRightOutlined />} onClick={() => handleStart(record)} />
           ) : (
-            <Tooltip title="停止">
-              <Button type="link" size="small" icon={<PauseOutlined />} onClick={() => handleStop(record)} />
-            </Tooltip>
+            <TableAction title="停止" icon={<PauseOutlined />} onClick={() => handleStop(record)} />
           )}
-          <Tooltip title="执行一次">
-            <Button type="link" size="small" icon={<ThunderboltOutlined />} onClick={() => handleRunOnce(record)} />
-          </Tooltip>
-          <Tooltip title="日志">
-            <Button type="link" size="small" icon={<FileTextOutlined />} onClick={() => handleViewLogs(record)} />
-          </Tooltip>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction title="执行一次" icon={<ThunderboltOutlined />} onClick={() => handleRunOnce(record)} />
+          <TableAction title="日志" icon={<FileTextOutlined />} onClick={() => handleViewLogs(record)} />
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确认删除？', onConfirm: () => handleDelete(record) }}
+          />
         </Space>
       ),
     },
@@ -408,68 +403,57 @@ const JobPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="任务名称"
-              value={query.name}
-              onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '暂停', value: 0 },
-                { label: '运行中', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>
-                搜索
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="任务名称"
+            value={query.name ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '暂停', value: 0 },
+              { label: '运行中', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>
+              搜索
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<JobItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1100 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新增
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table<JobItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1100 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       {/* 新增/编辑弹窗 */}
       <Modal

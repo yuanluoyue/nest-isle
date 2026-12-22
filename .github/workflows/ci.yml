@@ -37,6 +37,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Bundle budget
+        run: pnpm check:bundle
+
   # 真正的「开箱即用」验证：从零拉起整套 compose，必须能登录、能抓指标。
   # 只跑 build 不跑这个，等于没验证过 Dockerfile 和启动链路。
   stack:

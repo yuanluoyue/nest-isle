@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -14,7 +12,6 @@ import {
   Row,
   Col,
   Transfer,
-  Tooltip,
   TreeSelect,
   Checkbox,
   Upload,
@@ -24,7 +21,6 @@ import {
 } from 'antd';
 import {
   PlusOutlined,
-  ReloadOutlined,
   KeyOutlined,
   TeamOutlined,
   EditOutlined,
@@ -62,6 +58,10 @@ import {
 import { getRoleList } from '../../../api/role';
 import { getDeptTree } from '../../../api/dept';
 import { downloadBlob, filenameFromDisposition } from '../../../utils/download';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 /** 与后端 password-policy 保持一致，前端只做即时提示，最终以后端校验为准 */
 const passwordRules = [
@@ -84,7 +84,10 @@ const UserPage = () => {
   const [data, setData] = useState<UserItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryUserParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryUserParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'], booleans: ['includeChildDept'] },
+  );
 
   // 弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -411,30 +414,22 @@ const UserPage = () => {
       width: 200,
       fixed: 'right',
       render: (_, record) => (
-        <Space size="small">
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Tooltip title="分配角色">
-            <Button type="link" size="small" icon={<TeamOutlined />} onClick={() => handleAssignRole(record)} />
-          </Tooltip>
-          <Tooltip title="重置密码">
-            <Button type="link" size="small" icon={<KeyOutlined />} onClick={() => handleResetPassword(record)} />
-          </Tooltip>
-          <Popconfirm
-            title="解除该账号的登录锁定？"
-            onConfirm={() => handleUnlock(record.id)}
-          >
-            <Tooltip title="解除锁定">
-              <Button type="link" size="small" icon={<UnlockOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+        <Space size={0}>
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction title="分配角色" icon={<TeamOutlined />} onClick={() => handleAssignRole(record)} />
+          <TableAction title="重置密码" icon={<KeyOutlined />} onClick={() => handleResetPassword(record)} />
+          <TableAction
+            title="解除锁定"
+            icon={<UnlockOutlined />}
+            confirm={{ title: '解除该账号的登录锁定？', onConfirm: () => handleUnlock(record.id) }}
+          />
           {record.username !== 'admin' && (
-            <Popconfirm title="确定删除该用户吗？" onConfirm={() => handleDelete(record.id)}>
-              <Tooltip title="删除">
-                <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-              </Tooltip>
-            </Popconfirm>
+            <TableAction
+              title="删除"
+              icon={<DeleteOutlined />}
+              danger
+              confirm={{ title: '确定删除该用户吗？', onConfirm: () => handleDelete(record.id) }}
+            />
           )}
         </Space>
       ),
@@ -444,165 +439,156 @@ const UserPage = () => {
   return (
     <div>
       {/* 搜索区域 */}
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="用户名"
-              value={query.username}
-              onChange={(e) => setQuery((prev) => ({ ...prev, username: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="昵称"
-              value={query.nickname}
-              onChange={(e) => setQuery((prev) => ({ ...prev, nickname: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="手机号"
-              value={query.phone}
-              onChange={(e) => setQuery((prev) => ({ ...prev, phone: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '正常', value: 0 },
-                { label: '禁用', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <TreeSelect
-              placeholder="所属部门"
-              value={query.deptId}
-              onChange={(v) =>
-                setQuery((prev) => ({ ...prev, deptId: v, page: 1 }))
-              }
-              allowClear
-              treeData={deptTreeOptions}
-              treeDefaultExpandAll
-              showSearch
-              treeNodeFilterProp="title"
-              treeLine
-              style={{ width: 180 }}
-            />
-          </Col>
-          <Col>
-            <Checkbox
-              checked={!!query.includeChildDept}
-              onChange={(e) =>
-                setQuery((prev) => ({
-                  ...prev,
-                  includeChildDept: e.target.checked || undefined,
-                  page: 1,
-                }))
-              }
-            >
-              含子部门
-            </Checkbox>
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="用户名"
+            value={query.username ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, username: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="昵称"
+            value={query.nickname ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, nickname: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="手机号"
+            value={query.phone ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, phone: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '正常', value: 0 },
+              { label: '禁用', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <TreeSelect
+            placeholder="所属部门"
+            value={query.deptId}
+            onChange={(v) =>
+              setQuery((prev) => ({ ...prev, deptId: v, page: 1 }))
+            }
+            allowClear
+            treeData={deptTreeOptions}
+            treeDefaultExpandAll
+            showSearch
+            treeNodeFilterProp="title"
+            treeLine
+            style={{ width: 180 }}
+          />
+        </Col>
+        <Col>
+          <Checkbox
+            checked={!!query.includeChildDept}
+            onChange={(e) =>
+              setQuery((prev) => ({
+                ...prev,
+                includeChildDept: e.target.checked || undefined,
+                page: 1,
+              }))
+            }
+          >
+            含子部门
+          </Checkbox>
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
       {/* 表格区域 */}
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<UserItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1300 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        rowSelection={{
+          selectedRowKeys,
+          onChange: setSelectedRowKeys,
+          // admin 不允许批量操作，直接从可选范围里排除，比选中后再报错友好
+          getCheckboxProps: (record) => ({
+            disabled: record.username === 'admin',
+          }),
+        }}
+        toolbar={
           <Space>
             <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增用户</Button>
             <Button icon={<ImportOutlined />} onClick={() => setImportOpen(true)}>导入</Button>
             <Button icon={<ExportOutlined />} onClick={handleExport}>导出</Button>
           </Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-
-        {/* 批量操作条：没选中时不占位，避免长期挂一排禁用按钮 */}
-        {selectedRowKeys.length > 0 && (
-          <Alert
-            type="info"
-            style={{ marginBottom: 12 }}
-            message={
-              <Space>
-                <span>已选 {selectedRowKeys.length} 项</span>
-                <Button
-                  size="small"
-                  loading={batchLoading}
-                  onClick={() => handleBatchStatus(0)}
-                >
-                  批量启用
-                </Button>
-                <Button
-                  size="small"
-                  loading={batchLoading}
-                  onClick={() => handleBatchStatus(1)}
-                >
-                  批量停用
-                </Button>
-                <Popconfirm
-                  title={`确认删除选中的 ${selectedRowKeys.length} 个用户？`}
-                  description="admin 与当前登录账号会被自动跳过"
-                  onConfirm={handleBatchDelete}
-                >
-                  <Button size="small" danger loading={batchLoading}>
-                    批量删除
+        }
+        banner={
+          /* 批量操作条：没选中时不占位，避免长期挂一排禁用按钮 */
+          selectedRowKeys.length > 0 ? (
+            <Alert
+              type="info"
+              style={{ marginBottom: 12 }}
+              message={
+                <Space>
+                  <span>已选 {selectedRowKeys.length} 项</span>
+                  <Button
+                    size="small"
+                    loading={batchLoading}
+                    onClick={() => handleBatchStatus(0)}
+                  >
+                    批量启用
                   </Button>
-                </Popconfirm>
-                <Button size="small" type="link" onClick={() => setSelectedRowKeys([])}>
-                  取消选择
-                </Button>
-              </Space>
-            }
-          />
-        )}
-
-        <Table<UserItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1300 }}
-          rowSelection={{
-            selectedRowKeys,
-            onChange: setSelectedRowKeys,
-            // admin 不允许批量操作，直接从可选范围里排除，比选中后再报错友好
-            getCheckboxProps: (record) => ({
-              disabled: record.username === 'admin',
-            }),
-          }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+                  <Button
+                    size="small"
+                    loading={batchLoading}
+                    onClick={() => handleBatchStatus(1)}
+                  >
+                    批量停用
+                  </Button>
+                  <Popconfirm
+                    title={`确认删除选中的 ${selectedRowKeys.length} 个用户？`}
+                    description="admin 与当前登录账号会被自动跳过"
+                    onConfirm={handleBatchDelete}
+                  >
+                    <Button size="small" danger loading={batchLoading}>
+                      批量删除
+                    </Button>
+                  </Popconfirm>
+                  <Button size="small" type="link" onClick={() => setSelectedRowKeys([])}>
+                    取消选择
+                  </Button>
+                </Space>
+              }
+            />
+          ) : undefined
+        }
+      />
 
       {/* 导入弹窗 */}
       <Modal

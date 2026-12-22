@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Space,
@@ -9,15 +7,13 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   Select,
-  Tooltip,
   Drawer,
   theme,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { NoticeItem, CreateNoticeParams, QueryNoticeParams } from '../../../types/api';
 import {
@@ -27,6 +23,10 @@ import {
   updateNotice,
   deleteNotice,
 } from '../../../api/notice';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const categoryMap: Record<string, { color: string; text: string }> = {
   system: { color: 'blue', text: '系统' },
@@ -59,7 +59,10 @@ const NoticePage = () => {
   const [data, setData] = useState<NoticeItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryNoticeParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryNoticeParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   // 新增/编辑弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -188,17 +191,14 @@ const NoticePage = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
-          <Tooltip title="详情">
-            <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
-          </Tooltip>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction title="详情" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确认删除？', onConfirm: () => handleDelete(record) }}
+          />
         </Space>
       ),
     },
@@ -206,68 +206,59 @@ const NoticePage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="标题"
-              value={query.title}
-              onChange={(e) => setQuery((prev) => ({ ...prev, title: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 180 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="分类"
-              value={query.category}
-              onChange={(v) => setQuery((prev) => ({ ...prev, category: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={categoryOptions}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={statusOptions}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="标题"
+            value={query.title}
+            onChange={(e) => setQuery((prev) => ({ ...prev, title: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 180 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="分类"
+            value={query.category}
+            onChange={(v) => setQuery((prev) => ({ ...prev, category: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={categoryOptions}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={statusOptions}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<NoticeItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<NoticeItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       {/* 新增/编辑弹窗 */}
       <Modal

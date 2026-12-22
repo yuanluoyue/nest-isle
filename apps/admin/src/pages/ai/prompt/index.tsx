@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -9,24 +7,29 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
   Row,
   Col,
   InputNumber,
-  Tooltip,
   Badge,
   Switch,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { AiPromptItem, QueryAiPromptParams, CreateAiPromptParams, UpdateAiPromptParams } from '../../../types/api';
 import { getPromptList, createPrompt, updatePrompt, deletePrompt } from '../../../api/ai-prompt';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const PromptPage = () => {
   const [data, setData] = useState<AiPromptItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryAiPromptParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryAiPromptParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['enabled'] },
+  );
 
   // 弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -130,14 +133,13 @@ const PromptPage = () => {
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record.id)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确认删除？', onConfirm: () => handleDelete(record.id) }}
+          />
         </Space>
       ),
     },
@@ -145,74 +147,63 @@ const PromptPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="编码"
-              value={query.code}
-              onChange={(e) => setQuery((prev) => ({ ...prev, code: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="名称"
-              value={query.name}
-              onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="启用状态"
-              value={query.enabled}
-              onChange={(v) => setQuery((prev) => ({ ...prev, enabled: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '启用', value: 0 },
-                { label: '禁用', value: 1 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>搜索</Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
-
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="编码"
+            value={query.code ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, code: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="名称"
+            value={query.name ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="启用状态"
+            value={query.enabled}
+            onChange={(v) => setQuery((prev) => ({ ...prev, enabled: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '启用', value: 0 },
+              { label: '禁用', value: 1 },
+            ]}
+          />
+        </Col>
+        <Col>
           <Space>
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
+            <Button type="primary" onClick={handleSearch}>搜索</Button>
+            <Button onClick={handleReset}>重置</Button>
           </Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>刷新</Button>
-        </div>
-        <Table<AiPromptItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 700 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        </Col>
+      </SearchCard>
+
+      <DataTable<AiPromptItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 700 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
+        }
+      />
 
       <Modal
         title={editRecord ? '编辑 Prompt' : '新增 Prompt'}

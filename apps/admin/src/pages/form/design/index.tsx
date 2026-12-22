@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Table,
-  Card,
   Button,
   Input,
   Select,
@@ -11,15 +9,11 @@ import {
   Modal,
   Form,
   message,
-  Popconfirm,
-  Row,
   Col,
-  Tooltip,
   Drawer,
 } from 'antd';
 import {
   PlusOutlined,
-  ReloadOutlined,
   EditOutlined,
   DeleteOutlined,
   EyeOutlined,
@@ -41,6 +35,10 @@ import {
 } from '../../../api/form';
 import FormRender, { useForm } from 'form-render';
 import { resolveSchemaDatasources } from '../../../utils/datasource';
+import { useListQuery } from '../../../hooks/useListQuery';
+import { DataTable } from '../../../components/DataTable';
+import { SearchCard } from '../../../components/SearchCard';
+import { TableAction } from '../../../components/TableAction';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'orange', text: '草稿' },
@@ -63,7 +61,10 @@ const FormDesignPage = () => {
   const [data, setData] = useState<FormItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState<QueryFormParams>({ page: 1, pageSize: 10 });
+  const [query, setQuery] = useListQuery<QueryFormParams>(
+    { page: 1, pageSize: 10 },
+    { numbers: ['status'] },
+  );
 
   // 新增/编辑弹窗
   const [modalOpen, setModalOpen] = useState(false);
@@ -204,34 +205,40 @@ const FormDesignPage = () => {
       width: 280,
       fixed: 'right',
       render: (_, record) => (
-        <Space size="small">
-          <Tooltip title={record.status === 2 ? '已停用，无法填写' : '填写'}>
-            <Button type="link" size="small" icon={<FileTextOutlined />} disabled={record.status === 2} onClick={() => navigate(`/form/fill/${record.id}`)} />
-          </Tooltip>
-          <Tooltip title="设计">
-            <Button type="link" size="small" icon={<FormOutlined />} onClick={() => navigate(`/form/design/${record.id}`)} />
-          </Tooltip>
-          <Tooltip title="编辑">
-            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
-          </Tooltip>
-          <Tooltip title="预览">
-            <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handlePreview(record)} />
-          </Tooltip>
+        <Space size={0}>
+          <TableAction
+            title={record.status === 2 ? '已停用，无法填写' : '填写'}
+            icon={<FileTextOutlined />}
+            disabled={record.status === 2}
+            onClick={() => navigate(`/form/fill/${record.id}`)}
+          />
+          <TableAction
+            title="设计"
+            icon={<FormOutlined />}
+            onClick={() => navigate(`/form/design/${record.id}`)}
+          />
+          <TableAction title="编辑" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+          <TableAction title="预览" icon={<EyeOutlined />} onClick={() => handlePreview(record)} />
           {record.status !== 1 && (
-            <Tooltip title="发布">
-              <Button type="link" size="small" icon={<SendOutlined />} onClick={() => handlePublish(record.id)} />
-            </Tooltip>
+            <TableAction
+              title="发布"
+              icon={<SendOutlined />}
+              onClick={() => handlePublish(record.id)}
+            />
           )}
           {record.status === 1 && (
-            <Tooltip title="停用">
-              <Button type="link" size="small" icon={<StopOutlined />} onClick={() => handleUnpublish(record.id)} />
-            </Tooltip>
+            <TableAction
+              title="停用"
+              icon={<StopOutlined />}
+              onClick={() => handleUnpublish(record.id)}
+            />
           )}
-          <Popconfirm title="确定删除该表单吗？" onConfirm={() => handleDelete(record.id)}>
-            <Tooltip title="删除">
-              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <TableAction
+            title="删除"
+            icon={<DeleteOutlined />}
+            danger
+            confirm={{ title: '确定删除该表单吗？', onConfirm: () => handleDelete(record.id) }}
+          />
         </Space>
       ),
     },
@@ -239,79 +246,68 @@ const FormDesignPage = () => {
 
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <Row gutter={16}>
-          <Col>
-            <Input
-              placeholder="表单名称"
-              value={query.name}
-              onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Input
-              placeholder="表单编码"
-              value={query.code}
-              onChange={(e) => setQuery((prev) => ({ ...prev, code: e.target.value || undefined }))}
-              onPressEnter={handleSearch}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Col>
-          <Col>
-            <Select
-              placeholder="状态"
-              value={query.status}
-              onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
-              allowClear
-              style={{ width: 120 }}
-              options={[
-                { label: '草稿', value: 0 },
-                { label: '已发布', value: 1 },
-                { label: '停用', value: 2 },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Space>
-              <Button type="primary" onClick={handleSearch}>
-                搜索
-              </Button>
-              <Button onClick={handleReset}>重置</Button>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <SearchCard>
+        <Col>
+          <Input
+            placeholder="表单名称"
+            value={query.name ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, name: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Input
+            placeholder="表单编码"
+            value={query.code ?? ''}
+            onChange={(e) => setQuery((prev) => ({ ...prev, code: e.target.value || undefined }))}
+            onPressEnter={handleSearch}
+            allowClear
+            style={{ width: 160 }}
+          />
+        </Col>
+        <Col>
+          <Select
+            placeholder="状态"
+            value={query.status}
+            onChange={(v) => setQuery((prev) => ({ ...prev, status: v }))}
+            allowClear
+            style={{ width: 120 }}
+            options={[
+              { label: '草稿', value: 0 },
+              { label: '已发布', value: 1 },
+              { label: '停用', value: 2 },
+            ]}
+          />
+        </Col>
+        <Col>
+          <Space>
+            <Button type="primary" onClick={handleSearch}>
+              搜索
+            </Button>
+            <Button onClick={handleReset}>重置</Button>
+          </Space>
+        </Col>
+      </SearchCard>
 
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
+      <DataTable<FormItem>
+        rowKey="id"
+        columns={columns}
+        dataSource={data}
+        loading={loading}
+        scroll={{ x: 1000 }}
+        page={query.page}
+        pageSize={query.pageSize}
+        total={total}
+        onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
+        onRefresh={fetchData}
+        toolbar={
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新增表单
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={fetchData}>
-            刷新
-          </Button>
-        </div>
-        <Table<FormItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
-          scroll={{ x: 1000 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.pageSize,
-            total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (t) => `共 ${t} 条`,
-            onChange: (page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize })),
-          }}
-        />
-      </Card>
+        }
+      />
 
       {/* 新增/编辑弹窗 */}
       <Modal
