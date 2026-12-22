@@ -15,6 +15,7 @@ import {
   Col,
   Tooltip,
   Alert,
+  theme,
 } from 'antd';
 import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -45,6 +46,7 @@ const typeConfigHint: Record<string, string> = {
 };
 
 const FormDatasourcePage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<FormDatasourceItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -158,7 +160,7 @@ const FormDatasourcePage = () => {
         width: 500,
         content: (
           <div style={{ marginTop: 12 }}>
-            <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 4, maxHeight: 400, overflow: 'auto', fontSize: 12 }}>
+            <pre style={{ background: token.colorFillQuaternary, color: token.colorText, padding: 12, borderRadius: 4, maxHeight: 400, overflow: 'auto', fontSize: 12 }}>
               {JSON.stringify(result, null, 2)}
             </pre>
           </div>

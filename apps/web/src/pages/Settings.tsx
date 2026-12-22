@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
@@ -13,10 +13,18 @@ import {
 
 export function SettingsPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const billingRef = useRef<HTMLDivElement>(null);
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const clear = useAuthStore((s) => s.clear);
   const billing = useBilling();
+
+  useEffect(() => {
+    if (params.get('tab') === 'billing') {
+      billingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [params]);
 
   const [nickname, setNickname] = useState(user?.nickname ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -94,8 +102,10 @@ export function SettingsPage() {
         </form>
       </Card>
 
-      <PlanSummaryCard data={billing.data} loading={billing.loading} />
-      <OrdersCard />
+      <div ref={billingRef} className="space-y-6 scroll-mt-24">
+        <PlanSummaryCard data={billing.data} loading={billing.loading} />
+        <OrdersCard />
+      </div>
       <AffiliateCard />
 
       <Card>

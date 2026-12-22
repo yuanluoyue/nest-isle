@@ -4,6 +4,7 @@ import { AuthShell } from '@/components/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Primitives';
 import { api } from '@/lib/api';
+import { usePlans } from '@/lib/use-plans';
 import { useAuthStore } from '@/stores/auth';
 
 export function RegisterPage() {
@@ -15,6 +16,8 @@ export function RegisterPage() {
   const affiliateCode = params.get('aff')?.trim().toUpperCase() || undefined;
   // 从定价页跳过来时会带 plan，注册完直接把用户送回定价页继续下单
   const pendingPlan = params.get('plan');
+  const { plans } = usePlans();
+  const pendingPlanName = plans.find((plan) => plan.code === pendingPlan)?.name ?? pendingPlan;
 
   const [form, setForm] = useState({
     username: '',
@@ -88,7 +91,7 @@ export function RegisterPage() {
 
         {pendingPlan ? (
           <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-slate-300">
-            已选套餐 <span className="font-medium text-white">{pendingPlan}</span>
+            已选套餐 <span className="font-medium text-white">{pendingPlanName}</span>
           </div>
         ) : null}
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Table, Card, Button, Input, Select, Space, Tag, Row, Col, Modal, Tooltip } from 'antd';
+import { Table, Card, Button, Input, Select, Space, Tag, Row, Col, Modal, Tooltip, theme } from 'antd';
 import { ReloadOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { LoginLogItem, QueryLoginLogParams } from '../../../types/api';
@@ -11,6 +11,7 @@ const statusMap: Record<number, { color: string; text: string }> = {
 };
 
 const LoginLogPage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<LoginLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -186,7 +187,7 @@ const LoginLogPage = () => {
             {detail.userAgent && (
               <div>
                 <b>User Agent：</b>
-                <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 6, maxHeight: 160, overflow: 'auto', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                <pre style={{ background: token.colorFillQuaternary, color: token.colorText, padding: 12, borderRadius: 6, maxHeight: 160, overflow: 'auto', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
                   {detail.userAgent}
                 </pre>
               </div>

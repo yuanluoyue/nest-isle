@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BRAND } from '@/lib/config';
 import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
 import { api } from '@/lib/api';
-import { DashboardSkeleton } from '@/components/ui/Skeleton';
+import { DashboardSkeleton, FormSkeleton } from '@/components/ui/Skeleton';
 import { Logo } from '@/components/SiteChrome';
 
 const tabs = [
@@ -14,6 +14,7 @@ const tabs = [
 
 export function AppLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
   // 顶栏的套餐徽章用真实订阅，不再写死「Free」
@@ -71,13 +72,41 @@ export function AppLayout() {
         </div>
       </header>
 
+      <nav className="border-b border-white/6 sm:hidden">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-1 px-6 py-2">
+          {tabs.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-1.5 text-sm transition ${
+                  isActive
+                    ? 'bg-white/8 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`
+              }
+            >
+              {tab.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+
       <main className="mx-auto w-full max-w-6xl px-6 py-10">
-        <Suspense fallback={<DashboardSkeleton />}>
+        <Suspense
+          fallback={
+            location.pathname.startsWith('/settings') ? (
+              <FormSkeleton />
+            ) : (
+              <DashboardSkeleton />
+            )
+          }
+        >
           <Outlet />
         </Suspense>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-6 pb-10 text-xs text-slate-600">
+      <footer className="mx-auto w-full max-w-6xl px-6 pb-10 text-xs text-slate-500">
         {BRAND.name} · {new Date().getFullYear()}
       </footer>
     </div>

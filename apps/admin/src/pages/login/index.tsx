@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Form, Input, Button, Card, Checkbox, message } from 'antd';
+import { Form, Input, Button, Card, Checkbox, message, theme } from 'antd';
 import { UserOutlined, LockOutlined, SafetyOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { login, getCaptcha } from '../../api/auth';
@@ -12,6 +12,7 @@ import {
 import { useTenantStore, getBrandName } from '../../stores/tenant';
 
 const LoginPage = () => {
+  const { token } = theme.useToken();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [captchaSvg, setCaptchaSvg] = useState('');
@@ -89,13 +90,13 @@ const LoginPage = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#f0f2f5',
+        background: token.colorBgLayout,
       }}
     >
       <Card style={{ width: 400, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <h1 style={{ marginBottom: 4 }}>{getBrandName(profile)}</h1>
-          <p style={{ color: '#999' }}>管理后台</p>
+          <p style={{ color: token.colorTextSecondary }}>管理后台</p>
         </div>
         <Form form={form} onFinish={handleSubmit} size="large">
           <Form.Item

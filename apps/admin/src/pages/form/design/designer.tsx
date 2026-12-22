@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Space, Spin, message, Modal, Input, Select } from 'antd';
+import { Button, Space, Spin, message, Modal, Input, Select, theme } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, RobotOutlined } from '@ant-design/icons';
 import Generator, { defaultSettings } from 'fr-generator';
 import { getFormDetail, updateForm, aiGenerateSchema } from '../../../api/form';
@@ -69,6 +69,7 @@ const customSettings = defaultSettings.map((group: any) => {
 });
 
 const FormDesignerPage = () => {
+  const { token } = theme.useToken();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -172,7 +173,7 @@ const FormDesignerPage = () => {
   if (error) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400, flexDirection: 'column', gap: 16 }}>
-        <div style={{ color: '#ff4d4f' }}>{error}</div>
+        <div style={{ color: token.colorError }}>{error}</div>
         <Button onClick={() => navigate('/form/design')}>返回列表</Button>
       </div>
     );
@@ -192,12 +193,12 @@ const FormDesignerPage = () => {
       <div
         style={{
           height: 48,
-          borderBottom: '1px solid #eee',
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 16px',
-          background: '#fff',
+          background: token.colorBgContainer,
           flexShrink: 0,
           zIndex: 100,
         }}

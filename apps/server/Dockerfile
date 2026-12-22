@@ -1,11 +1,11 @@
-# syntax=docker/dockerfile:1
+﻿# syntax=docker/dockerfile:1
 
 # ───────────────────────── 构建阶段 ─────────────────────────
 # 关键点：在镜像内编译，不依赖宿主机先 pnpm build。
 # 旧写法 FROM node:latest + COPY dist，等于把「可复现构建」交给了用户的本地环境。
 FROM node:22-alpine AS builder
 
-RUN corepack enable && corepack prepare pnpm@10.11.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.28.12 --activate
 
 WORKDIR /app
 
@@ -26,7 +26,7 @@ FROM node:22-alpine AS runner
 
 ENV NODE_ENV=production
 
-RUN corepack enable && corepack prepare pnpm@10.11.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.28.12 --activate
 
 WORKDIR /app
 

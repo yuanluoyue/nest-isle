@@ -24,7 +24,6 @@ const DashboardPage = () => {
 
   return (
     <div>
-      <h2 style={{ marginBottom: 24 }}>仪表盘</h2>
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card loading={loading}>

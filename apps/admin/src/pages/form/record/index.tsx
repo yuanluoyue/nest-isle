@@ -13,6 +13,9 @@ import {
   Select,
   Drawer,
   Descriptions,
+  Spin,
+  Empty,
+  theme,
 } from 'antd';
 import { ReloadOutlined, DeleteOutlined, EyeOutlined, DesktopOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -23,6 +26,7 @@ import { resolveSchemaDatasources } from '../../../utils/datasource';
 import FormRender, { useForm } from 'form-render';
 
 const FormRecordPage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<FormRecordItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -229,7 +233,7 @@ const FormRecordPage = () => {
             <Descriptions.Item label="提交人">{detailRecord.createdBy || '-'}</Descriptions.Item>
             <Descriptions.Item label="提交时间">{detailRecord.createdAt ? new Date(detailRecord.createdAt).toLocaleString() : '-'}</Descriptions.Item>
             <Descriptions.Item label="数据">
-              <pre style={{ margin: 0, background: '#f5f5f5', padding: 8, borderRadius: 4, overflow: 'auto', maxHeight: 400 }}>
+              <pre style={{ margin: 0, background: token.colorFillQuaternary, color: token.colorText, padding: 8, borderRadius: 4, overflow: 'auto', maxHeight: 400 }}>
                 {detailRecord.data ? JSON.stringify(detailRecord.data, null, 2) : '-'}
               </pre>
             </Descriptions.Item>
@@ -250,11 +254,13 @@ const FormRecordPage = () => {
         destroyOnClose
       >
         {previewLoading ? (
-          <div style={{ textAlign: 'center', padding: 40 }}>加载中...</div>
+          <div style={{ textAlign: 'center', padding: 40 }}>
+            <Spin />
+          </div>
         ) : previewSchema ? (
           <FormRender form={previewForm} schema={previewSchema} readOnly />
         ) : (
-          <div style={{ textAlign: 'center', padding: 40, color: '#999' }}>无表单数据</div>
+          <Empty description="暂无表单数据" style={{ marginTop: 40 }} />
         )}
       </Drawer>
     </div>

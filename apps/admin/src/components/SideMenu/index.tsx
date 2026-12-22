@@ -57,6 +57,7 @@ const SideMenu: React.FC = () => {
     >
       {/* Logo - 固定不滚动 */}
       <div
+        onClick={() => navigate('/dashboard')}
         style={{
           height: 32,
           margin: 16,
@@ -69,6 +70,7 @@ const SideMenu: React.FC = () => {
           fontWeight: 'bold',
           fontSize: collapsed ? 14 : 16,
           flexShrink: 0,
+          cursor: 'pointer',
         }}
       >
         {profile?.logo ? (

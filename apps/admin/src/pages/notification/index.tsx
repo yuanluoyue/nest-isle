@@ -13,6 +13,7 @@ import {
   Tooltip,
   Drawer,
   Typography,
+  theme,
 } from 'antd';
 import { ReloadOutlined, DeleteOutlined, EyeOutlined, CheckOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -48,6 +49,7 @@ const typeOptions = [
 ];
 
 const NotificationPage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<NotificationReceiverItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -311,7 +313,7 @@ const NotificationPage = () => {
                 </Tag>
               </Space>
             </div>
-            <div style={{ color: '#999', fontSize: 13 }}>
+            <div style={{ color: token.colorTextTertiary, fontSize: 13 }}>
               {detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-'}
               {detail.readAt && (
                 <span style={{ marginLeft: 16 }}>
@@ -321,7 +323,8 @@ const NotificationPage = () => {
             </div>
             <div
               style={{
-                background: '#fafafa',
+                background: token.colorFillQuaternary,
+                color: token.colorText,
                 padding: 16,
                 borderRadius: 8,
                 whiteSpace: 'pre-wrap',
@@ -331,20 +334,19 @@ const NotificationPage = () => {
             >
               {detail.notification.content}
             </div>
-            {/* {detail.notification.link && (
+            {detail.notification.link && (
               <div>
                 <Typography.Text type="secondary">相关链接：</Typography.Text>
                 <Typography.Link
                   onClick={() => {
                     setDetailOpen(false);
-                    // 内部链接直接导航
                     window.location.hash = detail.notification?.link ?? '';
                   }}
                 >
                   {detail.notification.link}
                 </Typography.Link>
               </div>
-            )} */}
+            )}
           </div>
         )}
       </Drawer>

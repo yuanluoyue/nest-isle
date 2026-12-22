@@ -225,13 +225,14 @@ const AdminLayout = () => {
             actions={
               item.status === 'unread'
                 ? [
-                  <Button
-                    key="read"
-                    type="text"
-                    size="small"
-                    icon={<CheckOutlined />}
-                    onClick={(e) => handleMarkRead(e, item)}
-                  />,
+                  <Tooltip key="read" title="标记已读">
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<CheckOutlined />}
+                      onClick={(e) => handleMarkRead(e, item)}
+                    />
+                  </Tooltip>,
                 ]
                 : undefined
             }
@@ -320,12 +321,12 @@ const AdminLayout = () => {
             <Popover
               content={notificationContent}
               title="通知"
-              trigger="hover"
+              trigger="click"
               placement="bottomRight"
               open={notificationPopoverOpen}
               onOpenChange={setNotificationPopoverOpen}
             >
-              <Badge count={unreadCount} size="small" onClick={() => navigate('/notification')} style={{ cursor: 'pointer' }}>
+              <Badge count={unreadCount} size="small" style={{ cursor: 'pointer' }}>
                 <BellOutlined style={{ fontSize: 18, cursor: 'pointer' }} />
               </Badge>
             </Popover>
@@ -380,7 +381,7 @@ const AdminLayout = () => {
                 </Tag>
               </Space>
             </div>
-            <div style={{ color: '#999', fontSize: 13 }}>
+            <div style={{ color: themeToken.colorTextTertiary, fontSize: 13 }}>
               {detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-'}
               {detail.readAt && (
                 <span style={{ marginLeft: 16 }}>

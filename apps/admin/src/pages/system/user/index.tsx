@@ -20,6 +20,7 @@ import {
   Upload,
   Alert,
   Typography,
+  theme,
 } from 'antd';
 import {
   PlusOutlined,
@@ -79,6 +80,7 @@ const statusMap: Record<number, { color: string; text: string }> = {
 };
 
 const UserPage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<UserItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -655,7 +657,8 @@ const UserPage = () => {
                 style={{
                   maxHeight: 240,
                   overflow: 'auto',
-                  background: '#fafafa',
+                  background: token.colorFillQuaternary,
+                  color: token.colorText,
                   borderRadius: 6,
                   padding: 12,
                 }}

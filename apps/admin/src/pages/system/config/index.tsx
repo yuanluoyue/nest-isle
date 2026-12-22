@@ -11,7 +11,9 @@ import {
   message,
   Popconfirm,
   Tooltip,
-  App,
+  Card,
+  Row,
+  Col,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -20,6 +22,7 @@ import {
   DeleteOutlined,
   ReloadOutlined,
   SearchOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import type {
   ConfigItem,
@@ -46,7 +49,6 @@ const statusMap: Record<number, { color: string; text: string }> = {
 };
 
 export default function ConfigPage() {
-  App.useApp();
   const [data, setData] = useState<ConfigItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -156,7 +158,7 @@ export default function ConfigPage() {
         <Space size={4}>
           <Tooltip title="编辑">
             <Button
-              type="text"
+              type="link"
               size="small"
               icon={<EditOutlined />}
               onClick={() => handleEdit(record)}
@@ -164,7 +166,7 @@ export default function ConfigPage() {
           </Tooltip>
           <Popconfirm title="确认删除？" onConfirm={() => handleDelete(record.id)}>
             <Tooltip title="删除">
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+              <Button type="link" size="small" danger icon={<DeleteOutlined />} />
             </Tooltip>
           </Popconfirm>
         </Space>
@@ -173,72 +175,90 @@ export default function ConfigPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <Space>
-          <Input
-            placeholder="配置名称"
-            allowClear
-            prefix={<SearchOutlined />}
-            style={{ width: 160 }}
-            onChange={(e) =>
-              setQuery((q) => ({ ...q, name: e.target.value || undefined, page: 1 }))
-            }
-          />
-          <Input
-            placeholder="配置键"
-            allowClear
-            style={{ width: 160 }}
-            onChange={(e) =>
-              setQuery((q) => ({ ...q, key: e.target.value || undefined, page: 1 }))
-            }
-          />
-          <Select
-            placeholder="类型"
-            allowClear
-            style={{ width: 120 }}
-            onChange={(v) => setQuery((q) => ({ ...q, type: v, page: 1 }))}
-            options={[
-              { label: '系统内置', value: 0 },
-              { label: '自定义', value: 1 },
-            ]}
-          />
-          <Select
-            placeholder="状态"
-            allowClear
-            style={{ width: 100 }}
-            onChange={(v) => setQuery((q) => ({ ...q, status: v, page: 1 }))}
-            options={[
-              { label: '启用', value: 0 },
-              { label: '禁用', value: 1 },
-            ]}
-          />
-        </Space>
-        <Space>
-          <Tooltip title="刷新缓存">
-            <Button icon={<ReloadOutlined />} onClick={handleRefreshCache} />
-          </Tooltip>
+    <div>
+      <Card style={{ marginBottom: 16 }}>
+        <Row gutter={16}>
+          <Col>
+            <Input
+              placeholder="配置名称"
+              allowClear
+              prefix={<SearchOutlined />}
+              style={{ width: 160 }}
+              onChange={(e) =>
+                setQuery((q) => ({ ...q, name: e.target.value || undefined, page: 1 }))
+              }
+            />
+          </Col>
+          <Col>
+            <Input
+              placeholder="配置键"
+              allowClear
+              style={{ width: 160 }}
+              onChange={(e) =>
+                setQuery((q) => ({ ...q, key: e.target.value || undefined, page: 1 }))
+              }
+            />
+          </Col>
+          <Col>
+            <Select
+              placeholder="类型"
+              allowClear
+              style={{ width: 120 }}
+              onChange={(v) => setQuery((q) => ({ ...q, type: v, page: 1 }))}
+              options={[
+                { label: '系统内置', value: 0 },
+                { label: '自定义', value: 1 },
+              ]}
+            />
+          </Col>
+          <Col>
+            <Select
+              placeholder="状态"
+              allowClear
+              style={{ width: 100 }}
+              onChange={(v) => setQuery((q) => ({ ...q, status: v, page: 1 }))}
+              options={[
+                { label: '启用', value: 0 },
+                { label: '禁用', value: 1 },
+              ]}
+            />
+          </Col>
+          <Col>
+            <Button onClick={() => setQuery({ page: 1, pageSize: 10 })}>重置</Button>
+          </Col>
+        </Row>
+      </Card>
+
+      <Card>
+        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             新增
           </Button>
-        </Space>
-      </div>
-
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={data}
-        loading={loading}
-        scroll={{ x: 1020 }}
-        pagination={{
-          current: query.page,
-          pageSize: query.pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-          onChange: (page, pageSize) => setQuery((q) => ({ ...q, page, pageSize })),
-        }}
-      />
+          <Space>
+            <Tooltip title="刷新缓存">
+              <Button icon={<ThunderboltOutlined />} onClick={handleRefreshCache} />
+            </Tooltip>
+            <Button icon={<ReloadOutlined />} onClick={fetchData}>
+              刷新
+            </Button>
+          </Space>
+        </div>
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={data}
+          loading={loading}
+          scroll={{ x: 1020 }}
+          pagination={{
+            current: query.page,
+            pageSize: query.pageSize,
+            total,
+            showSizeChanger: true,
+            showTotal: (t) => `共 ${t} 条`,
+            onChange: (page, pageSize) => setQuery((q) => ({ ...q, page, pageSize })),
+          }}
+        />
+      </Card>
 
       <Modal
         title={editing ? '编辑配置' : '新增配置'}

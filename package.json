@@ -31,5 +31,8 @@
     "docker:down": "bash docker/dev.sh down",
     "docker:logs": "bash docker/dev.sh logs"
   },
-  "packageManager": "pnpm@10.11.0"
+  "packageManager": "pnpm@11.28.12",
+  "engines": {
+    "node": ">=22.12.0"
+  }
 }

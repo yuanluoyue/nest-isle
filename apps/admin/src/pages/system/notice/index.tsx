@@ -15,6 +15,7 @@ import {
   Select,
   Tooltip,
   Drawer,
+  theme,
 } from 'antd';
 import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -54,6 +55,7 @@ const statusOptions = [
 ];
 
 const NoticePage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<NoticeItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -320,7 +322,7 @@ const NoticePage = () => {
               </Col>
             </Row>
             {detail.summary && (
-              <div style={{ color: '#666' }}>{detail.summary}</div>
+              <div style={{ color: token.colorTextSecondary }}>{detail.summary}</div>
             )}
             <Row gutter={16}>
               <Col span={8}>
@@ -352,7 +354,8 @@ const NoticePage = () => {
               <pre
                 style={{
                   marginTop: 8,
-                  background: '#fafafa',
+                  background: token.colorFillQuaternary,
+                  color: token.colorText,
                   padding: 16,
                   borderRadius: 6,
                   fontFamily: 'inherit',

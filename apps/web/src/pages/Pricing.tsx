@@ -218,11 +218,19 @@ export function Pricing() {
                   </td>
                 ))}
               </tr>
-              <tr>
+              <tr className="border-b border-white/6">
                 <td className="px-5 py-3 text-slate-300">月付价格</td>
                 {plans.map((plan) => (
                   <td key={plan.id} className="px-5 py-3 text-slate-200">
                     {plan.priceMonthly === 0 ? '免费' : `¥${formatCny(plan.priceMonthly)}`}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="px-5 py-3 text-slate-300">年付价格</td>
+                {plans.map((plan) => (
+                  <td key={plan.id} className="px-5 py-3 text-slate-200">
+                    {plan.priceYearly === 0 ? '免费' : `¥${formatCny(plan.priceYearly)}`}
                   </td>
                 ))}
               </tr>

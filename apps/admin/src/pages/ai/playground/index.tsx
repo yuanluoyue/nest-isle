@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Card, Select, Button, Input, Space, Spin, Empty, Typography } from 'antd';
+import { Card, Select, Button, Input, Space, Spin, Empty, Typography, theme } from 'antd';
 import { SendOutlined } from '@ant-design/icons';
 import type { AiModelItem } from '../../../types/api';
 import { getModelList } from '../../../api/ai-model';
@@ -13,6 +13,7 @@ interface Message {
 }
 
 const PlaygroundPage = () => {
+  const { token } = theme.useToken();
   const [models, setModels] = useState<AiModelItem[]>([]);
   const [selectedModelId, setSelectedModelId] = useState<string | undefined>();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -130,8 +131,8 @@ const PlaygroundPage = () => {
                     maxWidth: '70%',
                     padding: '8px 14px',
                     borderRadius: 8,
-                    background: msg.role === 'user' ? '#1677ff' : '#f0f0f0',
-                    color: msg.role === 'user' ? '#fff' : '#000',
+                    background: msg.role === 'user' ? token.colorPrimary : token.colorFillSecondary,
+                    color: msg.role === 'user' ? '#fff' : token.colorText,
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
                   }}
@@ -154,7 +155,7 @@ const PlaygroundPage = () => {
           <div ref={messagesEndRef} />
         </div>
 
-        <div style={{ padding: 12, borderTop: '1px solid #f0f0f0' }}>
+        <div style={{ padding: 12, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
           <Space.Compact style={{ width: '100%' }}>
             <Input.TextArea
               value={inputValue}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BRAND } from '@/lib/config';
 import { useIsAuthed } from '@/stores/auth';
@@ -25,6 +26,7 @@ const navItems = [
 
 export function SiteHeader() {
   const authed = useIsAuthed();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/6 bg-ink-950/70 backdrop-blur-xl">
@@ -78,8 +80,42 @@ export function SiteHeader() {
               </ButtonLink>
             </>
           )}
+          <button
+            type="button"
+            aria-label="菜单"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/5 hover:text-white md:hidden"
+            onClick={() => setMenuOpen((value) => !value)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              {menuOpen ? (
+                <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+              ) : (
+                <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+              )}
+            </svg>
+          </button>
         </div>
       </div>
+      {menuOpen ? (
+        <nav className="border-t border-white/6 px-6 py-2 md:hidden">
+          {navItems.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={() => setMenuOpen(false)}
+              className="block rounded-lg px-2 py-2.5 text-sm text-slate-300 transition-colors hover:text-white"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
     </header>
   );
 }
@@ -87,7 +123,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-white/6 bg-ink-950">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-sm leading-relaxed text-slate-500">
@@ -100,15 +136,6 @@ export function SiteFooter() {
           links={[
             { label: '功能', to: '/#features' },
             { label: '定价', to: '/pricing' },
-            { label: '更新日志', to: '/' },
-          ]}
-        />
-        <FooterColumn
-          title="资源"
-          links={[
-            { label: '快速开始', to: '/' },
-            { label: 'API 文档', to: '/' },
-            { label: '状态页', to: '/' },
           ]}
         />
 
@@ -130,11 +157,11 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-white/6">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>
-            © {new Date().getFullYear()} {BRAND.name}. All rights reserved.
+            © {new Date().getFullYear()} {BRAND.name}
           </span>
-          <span>Built with NestJS · React · PostgreSQL</span>
+          <span>NestJS · React · PostgreSQL</span>
         </div>
       </div>
     </footer>

@@ -160,7 +160,7 @@ const ProfilePage = () => {
           </Upload>
           <div>
             <h2 style={{ margin: 0 }}>{profile?.nickname || profile?.username}</h2>
-            <span style={{ color: '#999' }}>@{profile?.username}</span>
+            <span style={{ color: themeToken.colorTextTertiary }}>@{profile?.username}</span>
           </div>
           {!editing && (
             <Button type="primary" icon={<EditOutlined />} style={{ marginLeft: 'auto' }} onClick={handleEdit}>

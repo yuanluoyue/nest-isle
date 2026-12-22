@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Table, Card, Button, Input, Select, Space, Tag, Row, Col, Modal, Tooltip } from 'antd';
+import { Table, Card, Button, Input, Select, Space, Tag, Row, Col, Modal, Tooltip, theme } from 'antd';
 import { ReloadOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { OperateLogItem, QueryOperateLogParams } from '../../../types/api';
@@ -11,6 +11,7 @@ const statusMap: Record<number, { color: string; text: string }> = {
 };
 
 const OperateLogPage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<OperateLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -186,7 +187,7 @@ const OperateLogPage = () => {
             {detail.request && (
               <div>
                 <b>请求参数：</b>
-                <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 6, maxHeight: 200, overflow: 'auto', fontSize: 12 }}>
+                <pre style={{ background: token.colorFillQuaternary, color: token.colorText, padding: 12, borderRadius: 6, maxHeight: 200, overflow: 'auto', fontSize: 12 }}>
                   {(() => { try { return JSON.stringify(JSON.parse(detail.request), null, 2); } catch { return detail.request; } })()}
                 </pre>
               </div>
@@ -194,7 +195,7 @@ const OperateLogPage = () => {
             {detail.response && (
               <div>
                 <b>响应结果：</b>
-                <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 6, maxHeight: 200, overflow: 'auto', fontSize: 12 }}>
+                <pre style={{ background: token.colorFillQuaternary, color: token.colorText, padding: 12, borderRadius: 6, maxHeight: 200, overflow: 'auto', fontSize: 12 }}>
                   {(() => { try { return JSON.stringify(JSON.parse(detail.response), null, 2); } catch { return detail.response; } })()}
                 </pre>
               </div>

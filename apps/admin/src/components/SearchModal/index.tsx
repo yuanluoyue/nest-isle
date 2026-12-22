@@ -8,6 +8,7 @@ import {
   Typography,
   Empty,
   Spin,
+  theme,
 } from 'antd';
 import {
   SearchOutlined,
@@ -34,6 +35,7 @@ const providerConfig: Record<string, { label: string; color: string; icon: React
 };
 
 const SearchModal = ({ open, onClose }: SearchModalProps) => {
+  const { token } = theme.useToken();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState<SearchItem[]>([]);
@@ -121,13 +123,11 @@ const SearchModal = ({ open, onClose }: SearchModalProps) => {
     >
       <Input
         ref={inputRef}
-        prefix={<SearchOutlined style={{ color: '#999' }} />}
+        prefix={<SearchOutlined style={{ color: token.colorTextTertiary }} />}
         suffix={
-          keyword ? (
-            <Typography.Text keyboard style={{ fontSize: 12 }}>
-              ESC
-            </Typography.Text>
-          ) : null
+          <Typography.Text keyboard style={{ fontSize: 12 }}>
+            ESC
+          </Typography.Text>
         }
         placeholder="搜索菜单、用户、表单、提示词..."
         value={keyword}
@@ -164,12 +164,12 @@ const SearchModal = ({ open, onClose }: SearchModalProps) => {
                         width: 40,
                         height: 40,
                         borderRadius: 8,
-                        background: '#f5f5f5',
+                        background: token.colorFillSecondary,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         fontSize: 18,
-                        color: '#666',
+                        color: token.colorTextSecondary,
                       }}
                     >
                       {config?.icon ?? <SearchOutlined />}

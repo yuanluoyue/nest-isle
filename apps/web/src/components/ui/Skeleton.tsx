@@ -48,7 +48,7 @@ export function DashboardSkeleton() {
   );
 }
 
-/** 表单骨架：账户设置这类「左边表单右边说明」的页面 */
+/** 表单骨架：账户设置页 */
 export function FormSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true">

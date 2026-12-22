@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   Table,
   Button,
-  Space,
   Input,
   Select,
   Tag,
@@ -10,9 +9,12 @@ import {
   Popconfirm,
   Tooltip,
   Badge,
+  Card,
+  Row,
+  Col,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { LogoutOutlined, SearchOutlined } from '@ant-design/icons';
+import { LogoutOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { SessionItem, QuerySessionParams } from '../../../types/api';
 import { getSessionList, forceLogout } from '../../../api/session';
 import dayjs from 'dayjs';
@@ -122,7 +124,7 @@ export default function SessionPage() {
             onConfirm={() => handleForceLogout(record.id)}
           >
             <Tooltip title="强制下线">
-              <Button type="text" size="small" danger icon={<LogoutOutlined />} />
+              <Button type="link" size="small" danger icon={<LogoutOutlined />} />
             </Tooltip>
           </Popconfirm>
         ) : null,
@@ -130,46 +132,60 @@ export default function SessionPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <Space>
-          <Input
-            placeholder="IP 地址"
-            allowClear
-            prefix={<SearchOutlined />}
-            style={{ width: 160 }}
-            onChange={(e) =>
-              setQuery((q) => ({ ...q, ip: e.target.value || undefined, page: 1 }))
-            }
-          />
-          <Select
-            placeholder="用户类型"
-            allowClear
-            style={{ width: 120 }}
-            onChange={(v) => setQuery((q) => ({ ...q, userType: v, page: 1 }))}
-            options={[
-              { label: '管理员', value: 'admin' },
-              { label: '用户', value: 'user' },
-            ]}
-          />
-        </Space>
-      </div>
+    <div>
+      <Card style={{ marginBottom: 16 }}>
+        <Row gutter={16}>
+          <Col>
+            <Input
+              placeholder="IP 地址"
+              allowClear
+              prefix={<SearchOutlined />}
+              style={{ width: 160 }}
+              onChange={(e) =>
+                setQuery((q) => ({ ...q, ip: e.target.value || undefined, page: 1 }))
+              }
+            />
+          </Col>
+          <Col>
+            <Select
+              placeholder="用户类型"
+              allowClear
+              style={{ width: 120 }}
+              onChange={(v) => setQuery((q) => ({ ...q, userType: v, page: 1 }))}
+              options={[
+                { label: '管理员', value: 'admin' },
+                { label: '用户', value: 'user' },
+              ]}
+            />
+          </Col>
+          <Col>
+            <Button onClick={() => setQuery({ page: 1, pageSize: 10 })}>重置</Button>
+          </Col>
+        </Row>
+      </Card>
 
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={data}
-        loading={loading}
-        scroll={{ x: 1080 }}
-        pagination={{
-          current: query.page,
-          pageSize: query.pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (t) => `共 ${t} 条`,
-          onChange: (page, pageSize) => setQuery((q) => ({ ...q, page, pageSize })),
-        }}
-      />
+      <Card>
+        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end' }}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData}>
+            刷新
+          </Button>
+        </div>
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={data}
+          loading={loading}
+          scroll={{ x: 1080 }}
+          pagination={{
+            current: query.page,
+            pageSize: query.pageSize,
+            total,
+            showSizeChanger: true,
+            showTotal: (t) => `共 ${t} 条`,
+            onChange: (page, pageSize) => setQuery((q) => ({ ...q, page, pageSize })),
+          }}
+        />
+      </Card>
     </div>
   );
 }

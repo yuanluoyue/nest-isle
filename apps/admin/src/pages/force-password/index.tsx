@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Form, Input, Button, Card, message } from 'antd';
+import { Form, Input, Button, Card, message, theme } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 import { changePassword } from '../../api/auth';
 import { useAuthStore } from '../../stores/auth';
@@ -14,6 +14,7 @@ import { useAuthStore } from '../../stores/auth';
  * 刷新、直接输 URL、点菜单回来，都会被这一层拦住。
  */
 const ForcePasswordChange = () => {
+  const { token } = theme.useToken();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const { user, setUser } = useAuthStore();
@@ -44,7 +45,7 @@ const ForcePasswordChange = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#f0f2f5',
+        background: token.colorBgLayout,
         padding: 16,
       }}
     >
