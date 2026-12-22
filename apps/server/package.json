@@ -118,6 +118,19 @@
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],
+    "coveragePathIgnorePatterns": [
+      "\\.spec\\.ts$",
+      "main\\.ts$",
+      "instrumentation\\.ts$"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 23,
+        "branches": 25,
+        "functions": 20,
+        "lines": 24
+      }
+    },
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
   }

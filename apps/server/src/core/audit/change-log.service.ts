@@ -28,14 +28,8 @@ export interface RecordChangeParams {
   remark?: string;
 }
 
-/** 这些字段即使变了也没必要进账本：密码只记「改过」，不记值 */
-const IGNORED_FIELDS = new Set([
-  'password',
-  'updatedAt',
-  'createdAt',
-  'deletedAt',
-  'id',
-]);
+/** 这些字段即使变了也没必要进账本；密码单独走 MASKED_FIELDS，只记「改过」不记值 */
+const IGNORED_FIELDS = new Set(['updatedAt', 'createdAt', 'deletedAt', 'id']);
 
 const MASKED_FIELDS = new Set(['password']);
 
@@ -105,12 +99,18 @@ export class ChangeLogService {
       const keys = fields?.map((f) => f.key) ?? Object.keys(source);
       return keys
         .filter((key) => !IGNORED_FIELDS.has(key))
-        .map((key) => ({
-          field: key,
-          label: fields?.find((f) => f.key === key)?.label,
-          before: params.action === 'delete' ? this.pick(source, key) : null,
-          after: params.action === 'create' ? this.pick(source, key) : null,
-        }))
+        .map((key) => {
+          const before =
+            params.action === 'delete' ? this.pick(source, key) : null;
+          const after =
+            params.action === 'create' ? this.pick(source, key) : null;
+          return {
+            field: key,
+            label: fields?.find((f) => f.key === key)?.label,
+            before: MASKED_FIELDS.has(key) && before !== null ? '***' : before,
+            after: MASKED_FIELDS.has(key) && after !== null ? '***' : after,
+          };
+        })
         .filter((item) => item.before !== null || item.after !== null);
     }
 

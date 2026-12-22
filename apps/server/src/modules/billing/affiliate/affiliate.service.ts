@@ -67,7 +67,11 @@ export class AffiliateService {
 
     await this.db
       .insert(sysAffiliateReferral)
-      .values({ affiliateId: affiliate.id, userId, code: code.toUpperCase() })
+      .values({
+        affiliateId: affiliate.id,
+        userId,
+        code: code.trim().toUpperCase(),
+      })
       .onConflictDoNothing({ target: sysAffiliateReferral.userId });
 
     return true;

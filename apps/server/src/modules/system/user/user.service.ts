@@ -438,7 +438,7 @@ export class UserService {
       recordId: id,
       recordLabel: user.username,
       action: 'update',
-      before: { password: '***' },
+      before: { password: user.password },
       after: { password: '***' },
       fields: [{ key: 'password', label: '密码' }],
       remark: '管理员重置密码，已强制下次登录改密并踢下线',
