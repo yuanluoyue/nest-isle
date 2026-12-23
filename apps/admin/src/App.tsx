@@ -7,6 +7,7 @@ import { useSettingsStore } from './stores/settings';
 
 const router = createBrowserRouter(routeObjects);
 
+// 只覆盖颜色，尺寸、圆角、紧凑度等全部沿用 antd 默认
 const lightTheme = {
   token: {
     colorPrimary: '#2E7D52',
@@ -15,14 +16,9 @@ const lightTheme = {
     colorWarning: '#E6B86C',
     colorError: '#D15B47',
     colorTextBase: '#1F2925',
-    sizeStep: 4,
-    sizeUnit: 3,
-    borderRadius: 4,
-    wireframe: false,
     colorBgLayout: '#F8FBF9',
     colorBorder: '#E2EBE7',
   },
-  algorithm: theme.compactAlgorithm,
 };
 
 const darkTheme = {
@@ -32,12 +28,8 @@ const darkTheme = {
     colorSuccess: '#3D9970',
     colorWarning: '#E6B86C',
     colorError: '#D15B47',
-    sizeStep: 4,
-    sizeUnit: 3,
-    borderRadius: 4,
-    wireframe: false,
   },
-  algorithm: [theme.darkAlgorithm, theme.compactAlgorithm],
+  algorithm: theme.darkAlgorithm,
 };
 
 function App() {

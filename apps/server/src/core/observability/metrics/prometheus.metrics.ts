@@ -34,21 +34,24 @@ export class PrometheusMetrics implements MetricsPort {
     this.labelNames.set('http_requests_total', httpLabels);
     this.labelNames.set('http_request_duration_seconds', httpLabels);
 
-    this.httpMetrics.push(
-      new Counter({
-        name: 'http_requests_total',
-        help: 'Total number of HTTP requests',
-        labelNames: httpLabels,
-        registers: [this.registry],
-      }),
-      new Histogram({
-        name: 'http_request_duration_seconds',
-        help: 'Duration of HTTP requests in seconds',
-        labelNames: httpLabels,
-        buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
-        registers: [this.registry],
-      }),
-    );
+    // 预先注册 HTTP 指标并放进缓存，否则 incrementCounter/observeHistogram
+    // 会按同名再 new 一次，prom-client 直接抛「already been registered」
+    const httpCounter = new Counter({
+      name: 'http_requests_total',
+      help: 'Total number of HTTP requests',
+      labelNames: httpLabels,
+      registers: [this.registry],
+    });
+    const httpHistogram = new Histogram({
+      name: 'http_request_duration_seconds',
+      help: 'Duration of HTTP requests in seconds',
+      labelNames: httpLabels,
+      buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+      registers: [this.registry],
+    });
+    this.counters.set('http_requests_total', httpCounter);
+    this.histograms.set('http_request_duration_seconds', httpHistogram);
+    this.httpMetrics.push(httpCounter, httpHistogram);
 
     // 服务名作为常量标签，方便多服务共用一套 Prometheus
     this.registry.setDefaultLabels({ service: this.serviceName });

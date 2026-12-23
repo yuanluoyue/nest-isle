@@ -121,7 +121,7 @@ CREATE INDEX "idx_sys_order_status" ON "sys_order" USING btree ("status");--> st
 CREATE INDEX "idx_sys_order_provider_order" ON "sys_order" USING btree ("provider_order_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "uniq_sys_plan_code" ON "sys_plan" USING btree ("code") WHERE "sys_plan"."deleted_at" is null;--> statement-breakpoint
 CREATE INDEX "idx_sys_plan_status_sort" ON "sys_plan" USING btree ("status","sort");--> statement-breakpoint
-CREATE UNIQUE INDEX "uniq_sys_subscription_active" ON "sys_subscription" USING btree ("user_id") WHERE "sys_subscription"."status" in ($1, $2);--> statement-breakpoint
+CREATE UNIQUE INDEX "uniq_sys_subscription_active" ON "sys_subscription" USING btree ("user_id") WHERE "sys_subscription"."status" in (0, 1);--> statement-breakpoint
 CREATE INDEX "idx_sys_subscription_user" ON "sys_subscription" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "idx_sys_subscription_period_end" ON "sys_subscription" USING btree ("current_period_end");--> statement-breakpoint
 CREATE UNIQUE INDEX "uniq_sys_credit_account_user" ON "sys_credit_account" USING btree ("user_id");--> statement-breakpoint

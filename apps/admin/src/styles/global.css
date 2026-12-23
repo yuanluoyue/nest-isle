@@ -33,3 +33,300 @@ html, body, #root {
 .side-menu-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.25);
 }
+
+/* ── 登录页 ───────────────────────────────────────────────
+ * 左侧品牌主视觉 + 右侧登录卡片（对齐 autumnwater 的登录骨架）。
+ * 颜色令牌由页面内联注入（--login-*），亮/暗主题自动跟随。
+ */
+.login-page {
+  height: 100%;
+  min-height: 100vh;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  background: var(--login-bg);
+  color: var(--login-text);
+  /* 标签/序号底色：主色与表面色混合，避免 antd colorPrimaryBg 发灰发暗 */
+  --login-primary-soft: color-mix(in srgb, var(--login-primary) 10%, var(--login-surface));
+  /* 主色文字：浅色主题直接用主色，深色主题换成更亮的绿保证对比度 */
+  --login-accent-text: var(--login-primary);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, 'Noto Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    sans-serif;
+}
+
+.login-page[data-theme='light'] {
+  --login-hero-bg: linear-gradient(140deg, #f2faf5 0%, #dff1e6 44%, #c3e2d0 100%);
+}
+
+.login-page[data-theme='dark'] {
+  --login-hero-bg: linear-gradient(140deg, #10201a 0%, #163024 48%, #0d1c15 100%);
+  --login-primary-soft: color-mix(in srgb, var(--login-primary) 26%, var(--login-surface));
+  --login-accent-text: #6fc79a;
+}
+
+.login-hero {
+  position: relative;
+  padding: 48px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-right: 1px solid var(--login-border);
+  background: var(--login-hero-bg);
+}
+
+/* 主视觉光晕 */
+.login-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      55% 50% at 15% 8%,
+      color-mix(in srgb, var(--login-primary) 20%, transparent),
+      transparent 65%
+    ),
+    radial-gradient(
+      45% 40% at 92% 18%,
+      color-mix(in srgb, var(--login-warn) 12%, transparent),
+      transparent 60%
+    );
+  pointer-events: none;
+}
+
+/* 细网格纹理，避免纯色发空 */
+.login-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--login-primary) 8%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--login-primary) 8%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(75% 70% at 72% 42%, #000, transparent 78%);
+  mask-image: radial-gradient(75% 70% at 72% 42%, #000, transparent 78%);
+  pointer-events: none;
+}
+
+.login-hero > * {
+  position: relative;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-brand-mark {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--login-primary-soft);
+  color: var(--login-accent-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.login-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.login-brand-name {
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--login-text);
+  line-height: 1.3;
+}
+
+.login-brand-sub {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--login-text-faint);
+}
+
+.login-hero-title {
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  max-width: 12em;
+  margin: 56px 0 16px;
+  color: var(--login-text);
+}
+
+.login-points {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+  max-width: 26em;
+}
+
+.login-point {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--login-text-muted);
+}
+
+.login-point i {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--login-primary-soft);
+  color: var(--login-accent-text);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.login-point strong {
+  display: block;
+  color: var(--login-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-point span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--login-text-faint);
+}
+
+.login-hero-foot {
+  font-size: 12px;
+  color: var(--login-text-faint);
+}
+
+.login-panel {
+  display: grid;
+  place-items: center;
+  padding: 40px 32px;
+  background: var(--login-surface);
+}
+
+.login-card {
+  width: min(420px, 100%);
+}
+
+.login-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.login-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--login-accent-text) 32%, transparent);
+  background: var(--login-primary-soft);
+  color: var(--login-accent-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.login-card h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--login-text);
+}
+
+.login-card-sub {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: var(--login-text-faint);
+}
+
+.login-form .ant-form-item {
+  margin-bottom: 14px;
+}
+
+.login-form .ant-form-item-label > label {
+  font-size: 12px;
+  color: var(--login-text-muted);
+}
+
+.login-captcha-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.login-captcha-image {
+  flex: none;
+  width: 132px;
+  padding: 0;
+  border: 1px solid var(--login-border);
+  border-radius: 4px;
+  background: var(--login-bg);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s;
+}
+
+.login-captcha-image:hover {
+  border-color: var(--login-primary);
+}
+
+.login-captcha-image svg {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+}
+
+.login-remember {
+  margin-bottom: 18px;
+}
+
+.login-remember .ant-checkbox-wrapper {
+  font-size: 13px;
+  color: var(--login-text-muted);
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-hero {
+    display: none;
+  }
+
+  .login-panel {
+    padding: 28px 20px 40px;
+    min-height: 100vh;
+  }
+}

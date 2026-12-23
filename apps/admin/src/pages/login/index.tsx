@@ -1,6 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Form, Input, Button, Card, Checkbox, message, theme } from 'antd';
-import { UserOutlined, LockOutlined, SafetyOutlined } from '@ant-design/icons';
+import {
+  useState,
+  useEffect,
+  useCallback,
+  type CSSProperties,
+} from 'react';
+import { Form, Input, Button, Checkbox, Alert, message, theme } from 'antd';
+import {
+  UserOutlined,
+  LockOutlined,
+  SafetyOutlined,
+  SunOutlined,
+  MoonOutlined,
+} from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { login, getCaptcha } from '../../api/auth';
 import {
@@ -10,15 +21,68 @@ import {
   clearRememberedUsername,
 } from '../../stores/auth';
 import { useTenantStore, getBrandName } from '../../stores/tenant';
+import { useSettingsStore } from '../../stores/settings';
+
+/** 左侧主视觉的要点，只放短标题 + 一句说明 */
+const HERO_POINTS = [
+  { title: '账号与权限', desc: '用户、角色、菜单、部门与会话统一管理' },
+  { title: '订阅与计费', desc: '套餐、额度、订单与分销一处看清' },
+  { title: '可观测与审计', desc: '日志、链路、指标与操作留痕全程可追溯' },
+];
+
+interface CaptchaInputProps {
+  id?: string;
+  value?: string;
+  onChange?: (value: string) => void;
+  svg: string;
+  onRefresh: () => void;
+}
+
+/** 验证码输入 + 可点击刷新的图片，由 Form.Item 注入 id/value/onChange */
+function CaptchaInput({
+  id,
+  value,
+  onChange,
+  svg,
+  onRefresh,
+}: CaptchaInputProps) {
+  return (
+    <div className="login-captcha-row">
+      <Input
+        id={id}
+        value={value}
+        onChange={(e) => onChange?.(e.target.value)}
+        size="large"
+        prefix={<SafetyOutlined />}
+        placeholder="请输入验证码"
+        maxLength={4}
+        autoComplete="off"
+        style={{ flex: 1, minWidth: 0, textTransform: 'uppercase' }}
+      />
+      <button
+        type="button"
+        className="login-captcha-image"
+        title="点击刷新验证码"
+        aria-label="点击刷新验证码"
+        tabIndex={-1}
+        onClick={onRefresh}
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+    </div>
+  );
+}
 
 const LoginPage = () => {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [captchaSvg, setCaptchaSvg] = useState('');
   const [captchaId, setCaptchaId] = useState('');
   const navigate = useNavigate();
   const { setTokens, setUser, accessToken } = useAuthStore();
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const toggleThemeMode = useSettingsStore((s) => s.toggleThemeMode);
 
   // 登录页未登录也要显示正确的品牌名（公开接口，失败静默兜底）
   const profile = useTenantStore((s) => s.profile);
@@ -26,18 +90,6 @@ const LoginPage = () => {
   useEffect(() => {
     void fetchProfile();
   }, [fetchProfile]);
-
-  useEffect(() => {
-    if (accessToken) {
-      navigate('/dashboard');
-      return;
-    }
-    refreshCaptcha();
-    const remembered = getRememberedUsername();
-    if (remembered) {
-      form.setFieldsValue({ username: remembered, remember: true });
-    }
-  }, []);
 
   const refreshCaptcha = useCallback(async () => {
     try {
@@ -49,12 +101,25 @@ const LoginPage = () => {
     }
   }, []);
 
+  useEffect(() => {
+    if (accessToken) {
+      navigate('/dashboard');
+      return;
+    }
+    void refreshCaptcha();
+    const remembered = getRememberedUsername();
+    if (remembered) {
+      form.setFieldsValue({ username: remembered, remember: true });
+    }
+  }, [accessToken, form, navigate, refreshCaptcha]);
+
   const handleSubmit = async (values: {
     username: string;
     password: string;
     captchaCode: string;
     remember: boolean;
   }) => {
+    setError(null);
     setLoading(true);
     try {
       const result = await login({
@@ -76,73 +141,160 @@ const LoginPage = () => {
       message.success('登录成功');
       navigate('/dashboard');
     } catch (err) {
-      message.error(err instanceof Error ? err.message : '登录失败');
+      setError(err instanceof Error ? err.message : '登录失败');
       refreshCaptcha();
     } finally {
       setLoading(false);
     }
   };
 
+  const brandName = getBrandName(profile);
+  const brandInitial = Array.from(brandName)[0]?.toUpperCase() ?? 'A';
+
+  // 颜色全部取 antd token，亮/暗主题自动跟随
+  const cssVars = {
+    '--login-bg': token.colorBgLayout,
+    '--login-surface': token.colorBgContainer,
+    '--login-border': token.colorBorderSecondary,
+    '--login-text': token.colorText,
+    '--login-text-muted': token.colorTextSecondary,
+    '--login-text-faint': token.colorTextTertiary,
+    '--login-primary': token.colorPrimary,
+    '--login-warn': token.colorWarning,
+  } as CSSProperties;
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: token.colorBgLayout,
-      }}
-    >
-      <Card style={{ width: 400, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <h1 style={{ marginBottom: 4 }}>{getBrandName(profile)}</h1>
-          <p style={{ color: token.colorTextSecondary }}>管理后台</p>
+    <div className="login-page" data-theme={themeMode} style={cssVars}>
+      <section className="login-hero">
+        <div>
+          <div className="login-brand">
+            <div className="login-brand-mark">
+              {profile?.logo ? (
+                <img src={profile.logo} alt={brandName} />
+              ) : (
+                brandInitial
+              )}
+            </div>
+            <div>
+              <div className="login-brand-name">{brandName}</div>
+              <div className="login-brand-sub">Admin Console</div>
+            </div>
+          </div>
+
+          <h1 className="login-hero-title">把后台交给底座，把时间留给业务</h1>
+
+          <div className="login-points">
+            {HERO_POINTS.map((point, index) => (
+              <div className="login-point" key={point.title}>
+                <i>{String(index + 1).padStart(2, '0')}</i>
+                <div>
+                  <strong>{point.title}</strong>
+                  <span>{point.desc}</span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-        <Form form={form} onFinish={handleSubmit} size="large">
-          <Form.Item
-            name="username"
-            rules={[{ required: true, message: '请输入用户名' }]}
-          >
-            <Input prefix={<UserOutlined />} placeholder="用户名" />
-          </Form.Item>
-          <Form.Item
-            name="password"
-            rules={[{ required: true, message: '请输入密码' }]}
-          >
-            <Input.Password prefix={<LockOutlined />} placeholder="密码" />
-          </Form.Item>
-          <Form.Item
-            name="captchaCode"
-            rules={[{ required: true, message: '请输入验证码' }]}
-          >
-            <Input
-              prefix={<SafetyOutlined />}
-              placeholder="验证码"
-              suffix={
-                <div
-                  onClick={refreshCaptcha}
-                  style={{
-                    height: 32,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                  title="点击刷新"
-                  dangerouslySetInnerHTML={{ __html: captchaSvg }}
-                />
+
+        <div className="login-hero-foot">
+          © {new Date().getFullYear()} {brandName} · 仅限授权人员访问
+        </div>
+      </section>
+
+      <section className="login-panel">
+        <div className="login-card">
+          <div className="login-card-top">
+            <span className="login-tag">登录</span>
+            <Button
+              type="text"
+              size="small"
+              aria-label={
+                themeMode === 'dark' ? '切换到浅色主题' : '切换到深色主题'
               }
+              title={
+                themeMode === 'dark' ? '切换到浅色主题' : '切换到深色主题'
+              }
+              icon={themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+              onClick={toggleThemeMode}
             />
-          </Form.Item>
-          <Form.Item name="remember" valuePropName="checked">
-            <Checkbox>记住用户名</Checkbox>
-          </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit" loading={loading} block>
-              登录
-            </Button>
-          </Form.Item>
-        </Form>
-      </Card>
+          </div>
+
+          <h2>欢迎回来</h2>
+          <p className="login-card-sub">
+            登录 {brandName} 管理后台，继续处理今天的业务
+          </p>
+
+          <Form
+            form={form}
+            layout="vertical"
+            requiredMark={false}
+            className="login-form"
+            onFinish={handleSubmit}
+          >
+            <Form.Item
+              label="用户名"
+              name="username"
+              rules={[{ required: true, message: '请输入用户名' }]}
+            >
+              <Input
+                size="large"
+                prefix={<UserOutlined />}
+                placeholder="请输入用户名"
+                autoComplete="username"
+                allowClear={{ tabIndex: -1 }}
+              />
+            </Form.Item>
+            <Form.Item
+              label="密码"
+              name="password"
+              rules={[{ required: true, message: '请输入密码' }]}
+            >
+              <Input.Password
+                size="large"
+                prefix={<LockOutlined />}
+                placeholder="请输入密码"
+                autoComplete="current-password"
+                visibilityToggle={{ tabIndex: -1 }}
+              />
+            </Form.Item>
+            <Form.Item
+              label="验证码"
+              name="captchaCode"
+              rules={[{ required: true, message: '请输入验证码' }]}
+            >
+              <CaptchaInput svg={captchaSvg} onRefresh={refreshCaptcha} />
+            </Form.Item>
+            <Form.Item
+              name="remember"
+              valuePropName="checked"
+              className="login-remember"
+            >
+              <Checkbox>记住用户名</Checkbox>
+            </Form.Item>
+
+            {error ? (
+              <Alert
+                type="error"
+                showIcon
+                message={error}
+                style={{ marginBottom: 16 }}
+              />
+            ) : null}
+
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                size="large"
+                loading={loading}
+                block
+              >
+                登录
+              </Button>
+            </Form.Item>
+          </Form>
+        </div>
+      </section>
     </div>
   );
 };
