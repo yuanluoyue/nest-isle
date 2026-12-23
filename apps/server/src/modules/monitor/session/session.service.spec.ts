@@ -63,6 +63,7 @@ describe('SessionService', () => {
         ip: '127.0.0.1',
         userAgent:
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
+        singleSession: true,
       });
 
       expect(db.query.sysSession.findMany).toHaveBeenCalled();
@@ -74,6 +75,28 @@ describe('SessionService', () => {
         7 * 24 * 3600,
       );
       expect(result).toBe(session);
+    });
+
+    it('默认多端在线：不踢旧会话', async () => {
+      const { service, db, cacheService } = createService();
+      db.query.sysSession.findMany.mockResolvedValue([
+        { id: 'old-1', sid: 'old-sid' },
+      ]);
+      const now = new Date();
+      db.insert.mockReturnValue({
+        values: jest.fn().mockReturnValue({
+          returning: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 's2', sid: 'sid-2', userId: 'u1', loginAt: now, lastActiveAt: now },
+            ]),
+        }),
+      });
+
+      await service.create({ userId: 'u1', userType: 'member' });
+
+      expect(db.query.sysSession.findMany).not.toHaveBeenCalled();
+      expect(cacheService.del).not.toHaveBeenCalledWith('session:old-sid');
     });
 
     it('没有 UA 时浏览器/系统字段留空', async () => {

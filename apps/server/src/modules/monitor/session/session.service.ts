@@ -39,11 +39,14 @@ export class SessionService {
     userType: string;
     ip?: string | null;
     userAgent?: string | null;
+    /** 单会话模式：踢掉该用户其它会话（默认关闭，允许多端同时在线） */
+    singleSession?: boolean;
   }) {
-    const { userId, userType, ip, userAgent } = params;
+    const { userId, userType, ip, userAgent, singleSession } = params;
 
-    // 使同用户的旧 session 全部失效（踢掉旧设备）
-    await this.invalidateUserSessions(userId);
+    if (singleSession) {
+      await this.invalidateUserSessions(userId);
+    }
 
     // 解析 UA
     let browser: string | null = null;

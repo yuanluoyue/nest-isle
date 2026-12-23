@@ -94,9 +94,26 @@ export function createApiHttpClient(
         options.authExpiredMessage ?? '登录已过期，请重新登录';
       const skipAuthHandling = isPublicAuthRequest(original?.url);
 
+      /** 这次失败请求当时带的 accessToken，用来判断其它标签页是否已经换了新 token */
+      const headerValue =
+        original?.headers?.Authorization ??
+        (typeof original?.headers?.get === 'function'
+          ? original.headers.get('Authorization')
+          : undefined);
+      const sentToken =
+        typeof headerValue === 'string'
+          ? headerValue.replace(/^Bearer\s+/i, '')
+          : null;
+
       if (status === 401 && original && !original._retry && !skipAuthHandling) {
         const refreshToken = options.getRefreshToken();
         if (!refreshToken) {
+          const latestToken = options.getAccessToken();
+          if (latestToken && latestToken !== sentToken) {
+            // 其它标签页已登录/刷新过，用新 token 重放，不要把新登录态清掉
+            original.headers.Authorization = `Bearer ${latestToken}`;
+            return http(original);
+          }
           options.clearAuth();
           options.onAuthExpired?.();
           return Promise.reject(new Error(expiredMessage));
@@ -127,6 +144,14 @@ export function createApiHttpClient(
           original.headers.Authorization = `Bearer ${tokens.accessToken}`;
           return http(original);
         } catch {
+          const latestToken = options.getAccessToken();
+          if (latestToken && latestToken !== sentToken) {
+            // 其它标签页已经刷新/重新登录，直接用新 token 重放，避免互相把登录态清掉
+            waiters.forEach((waiter) => waiter.resolve(latestToken));
+            waiters = [];
+            original.headers.Authorization = `Bearer ${latestToken}`;
+            return http(original);
+          }
           waiters.forEach((waiter) => waiter.reject(new Error(expiredMessage)));
           waiters = [];
           options.clearAuth();

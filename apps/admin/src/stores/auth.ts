@@ -60,3 +60,22 @@ export function getRememberedUsername(): string | null {
 export function clearRememberedUsername(): void {
   localStorage.removeItem(REMEMBER_USERNAME_KEY);
 }
+
+// 多标签页同步：一个标签页登录 / 刷新 / 退出后，其它标签页内存里的 token 跟着更新，
+// 避免旧标签页拿着过期 token 触发 401，把新登录态清掉。
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'auth-storage') return;
+    try {
+      const parsed = JSON.parse(event.newValue ?? 'null') as {
+        state?: { accessToken?: string | null; refreshToken?: string | null };
+      } | null;
+      useAuthStore.setState({
+        accessToken: parsed?.state?.accessToken ?? null,
+        refreshToken: parsed?.state?.refreshToken ?? null,
+      });
+    } catch {
+      // 损坏的存储数据直接忽略
+    }
+  });
+}

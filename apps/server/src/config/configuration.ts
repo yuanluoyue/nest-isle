@@ -205,6 +205,12 @@ export default () => {
       requireCaptcha: bool('AUTH_REQUIRE_CAPTCHA', false),
       /** 是否开放 C 端自助注册 */
       allowRegistration: bool('AUTH_ALLOW_REGISTRATION', true),
+      /**
+       * 单会话模式：每次登录踢掉该用户其它会话。
+       * 默认 false，允许多标签页 / 多设备同时在线；
+       * 打开后旧 token 会立刻因 session 被删而失效（refresh 也救不回来）。
+       */
+      singleSession: bool('AUTH_SINGLE_SESSION', false),
     },
     throttle: {
       ttlSeconds: int('THROTTLE_TTL', 60),

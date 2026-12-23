@@ -265,6 +265,7 @@ describe('AuthService', () => {
         userType: 'admin',
         ip: '127.0.0.1',
         userAgent: 'jest',
+        singleSession: false,
       });
       expect(result).toEqual({
         accessToken: 'admin:7d',

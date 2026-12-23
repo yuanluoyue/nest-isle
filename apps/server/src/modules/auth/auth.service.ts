@@ -163,6 +163,10 @@ export class AuthService {
       userType: 'admin',
       ip,
       userAgent,
+      singleSession: this.configService.get<boolean>(
+        'auth.singleSession',
+        false,
+      ),
     });
 
     // 签发 JWT（包含 sid 和 type）
