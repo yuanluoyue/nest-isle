@@ -9,7 +9,7 @@ import {
   Drawer,
   Typography,
   theme,
-} from 'antd';
+} from '../../components/ui';
 import { DeleteOutlined, EyeOutlined, CheckOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { NotificationReceiverItem, QueryNotificationParams } from '../../types/api';
@@ -265,7 +265,7 @@ const NotificationPage = () => {
         title="站内信详情"
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
-        width={560}
+        size={560}
       >
         {detail?.notification && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { Result, Button } from 'antd';
+import { Result, Button } from './ui';
 
 interface Props {
   children: ReactNode;

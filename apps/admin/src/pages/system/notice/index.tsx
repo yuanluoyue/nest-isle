@@ -12,7 +12,7 @@ import {
   Select,
   Drawer,
   theme,
-} from 'antd';
+} from '../../../components/ui';
 import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { NoticeItem, CreateNoticeParams, QueryNoticeParams } from '../../../types/api';
@@ -303,7 +303,7 @@ const NoticePage = () => {
         title="通知公告详情"
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
-        width={640}
+        size={640}
       >
         {detail && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -5,7 +5,7 @@ import {
   Space,
   Col,
   Badge,
-} from 'antd';
+} from '../../../components/ui';
 import type { ColumnsType } from 'antd/es/table';
 import type { AiLogItem, QueryAiLogParams, AiProviderItem, AiModelItem } from '../../../types/api';
 import { getAiLogList } from '../../../api/ai-log';

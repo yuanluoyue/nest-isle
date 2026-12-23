@@ -10,7 +10,7 @@ import {
   message,
   Tooltip,
   Col,
-} from 'antd';
+} from '../../../components/ui';
 import type { ColumnsType } from 'antd/es/table';
 import {
   PlusOutlined,
@@ -256,7 +256,7 @@ export default function ConfigPage() {
         onOk={handleSubmit}
         onCancel={() => setModalOpen(false)}
         width={520}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item name="name" label="配置名称" rules={[{ required: true, max: 100 }]}>

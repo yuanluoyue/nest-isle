@@ -1,23 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  Modal,
-  Input,
-  List,
-  Tag,
-  Space,
-  Typography,
-  Empty,
-  Spin,
-  theme,
-} from 'antd';
-import {
-  SearchOutlined,
-  DeleteOutlined,
-  FormOutlined,
-  UserOutlined,
-  RobotOutlined,
-  MenuOutlined,
-} from '@ant-design/icons';
+import { Modal, Input, Empty, Spin, Tag, Typography } from '../ui';
+import { SearchOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { globalSearch, getSearchHistory, clearSearchHistory } from '../../api/search';
 import type { SearchItem, SearchHistoryItem } from '../../types/api';
@@ -27,15 +10,14 @@ interface SearchModalProps {
   onClose: () => void;
 }
 
-const providerConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  menu: { label: '菜单', color: 'blue', icon: <MenuOutlined /> },
-  user: { label: '用户', color: 'green', icon: <UserOutlined /> },
-  form: { label: '表单', color: 'orange', icon: <FormOutlined /> },
-  prompt: { label: '提示词', color: 'purple', icon: <RobotOutlined /> },
+const providerLabel: Record<string, string> = {
+  menu: '菜单',
+  user: '用户',
+  form: '表单',
+  prompt: '提示词',
 };
 
 const SearchModal = ({ open, onClose }: SearchModalProps) => {
-  const { token } = theme.useToken();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState<SearchItem[]>([]);
@@ -118,104 +100,65 @@ const SearchModal = ({ open, onClose }: SearchModalProps) => {
       onCancel={onClose}
       footer={null}
       closable={false}
-      width={640}
-      styles={{ body: { padding: '12px 24px 24px' } }}
+      width={560}
+      className="console-search-modal"
+      styles={{ body: { padding: '16px 20px 20px' } }}
     >
       <Input
         ref={inputRef}
-        prefix={<SearchOutlined style={{ color: token.colorTextTertiary }} />}
-        suffix={
-          <Typography.Text keyboard style={{ fontSize: 12 }}>
-            ESC
-          </Typography.Text>
-        }
+        prefix={<SearchOutlined style={{ color: 'var(--text-faint)' }} />}
         placeholder="搜索菜单、用户、表单、提示词..."
         value={keyword}
         onChange={handleInputChange}
         size="large"
         allowClear
-        style={{ marginBottom: 12 }}
       />
 
       {loading && (
-        <div style={{ textAlign: 'center', padding: 24 }}>
+        <div className="console-search-modal__empty">
           <Spin />
         </div>
       )}
 
       {!loading && keyword.trim() && results.length === 0 && (
-        <Empty description="未找到相关结果" style={{ margin: '24px 0' }} />
+        <div className="console-search-modal__empty">未找到相关结果</div>
       )}
 
       {!loading && keyword.trim() && results.length > 0 && (
-        <List
-          dataSource={results}
-          renderItem={(item) => {
-            const config = providerConfig[item.provider];
-            return (
-              <List.Item
-                style={{ cursor: 'pointer', padding: '8px 4px' }}
-                onClick={() => handleResultClick(item)}
-              >
-                <List.Item.Meta
-                  avatar={
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 8,
-                        background: token.colorFillSecondary,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 18,
-                        color: token.colorTextSecondary,
-                      }}
-                    >
-                      {config?.icon ?? <SearchOutlined />}
-                    </div>
-                  }
-                  title={
-                    <Space>
-                      <span>{item.title}</span>
-                      <Tag color={config?.color ?? 'default'} style={{ fontSize: 11 }}>
-                        {config?.label ?? item.provider}
-                      </Tag>
-                    </Space>
-                  }
-                  description={
-                    <Typography.Text
-                      type="secondary"
-                      ellipsis
-                      style={{ fontSize: 12, maxWidth: 480 }}
-                    >
-                      {item.subtitle ?? item.description ?? item.url}
-                    </Typography.Text>
-                  }
-                />
-              </List.Item>
-            );
-          }}
-        />
+        <div className="console-search-modal__results">
+          {results.map((item) => (
+            <button
+              key={`${item.provider}-${item.url}-${item.title}`}
+              type="button"
+              className="console-search-modal__item"
+              onClick={() => handleResultClick(item)}
+            >
+              <span>
+                <span>{item.title}</span>
+                {item.subtitle || item.description ? (
+                  <span
+                    className="faint small"
+                    style={{ display: 'block', marginTop: 2 }}
+                  >
+                    {item.subtitle ?? item.description}
+                  </span>
+                ) : null}
+              </span>
+              <Tag style={{ marginInlineEnd: 0 }}>
+                {providerLabel[item.provider] ?? item.provider}
+              </Tag>
+            </button>
+          ))}
+        </div>
       )}
 
       {showHistory && (
-        <div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 8,
-            }}
-          >
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+        <div style={{ marginTop: 14 }}>
+          <div className="row-between" style={{ marginBottom: 8 }}>
+            <Typography.Text type="secondary" className="small">
               搜索历史
             </Typography.Text>
-            <Typography.Link
-              onClick={handleClearHistory}
-              style={{ fontSize: 12 }}
-            >
+            <Typography.Link onClick={handleClearHistory} className="small">
               <DeleteOutlined /> 清空
             </Typography.Link>
           </div>
@@ -223,13 +166,19 @@ const SearchModal = ({ open, onClose }: SearchModalProps) => {
             {history.map((item) => (
               <Tag
                 key={item.id}
-                style={{ cursor: 'pointer', fontSize: 13, padding: '2px 8px' }}
+                style={{ cursor: 'pointer', marginInlineEnd: 0 }}
                 onClick={() => handleHistoryClick(item.keyword)}
               >
                 {item.keyword}
               </Tag>
             ))}
           </div>
+        </div>
+      )}
+
+      {!keyword.trim() && !showHistory && (
+        <div className="console-search-modal__empty">
+          <Empty description="输入关键字开始搜索" />
         </div>
       )}
     </Modal>

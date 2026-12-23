@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Button, Spin, message, Result } from 'antd';
+import { Card, Button, Spin, message, Result } from '../../../components/ui';
 import { ArrowLeftOutlined, SendOutlined } from '@ant-design/icons';
 import FormRender, { useForm } from 'form-render';
 import { getFormDetail } from '../../../api/form';

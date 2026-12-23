@@ -12,7 +12,7 @@ import {
   Col,
   Select,
   Drawer,
-} from 'antd';
+} from '../../../components/ui';
 import {
   PlusOutlined,
   EditOutlined,
@@ -511,7 +511,7 @@ const JobPage = () => {
         title="执行日志"
         open={logOpen}
         onClose={() => setLogOpen(false)}
-        width={900}
+        size={900}
       >
         <Table<JobLogItem>
           rowKey="id"

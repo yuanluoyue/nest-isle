@@ -12,7 +12,7 @@ import {
   InputNumber,
   TreeSelect,
   Select,
-} from 'antd';
+} from '../../../components/ui';
 import {
   PlusOutlined,
   EditOutlined,
@@ -317,7 +317,7 @@ const DeptPage = () => {
         onCancel={() => setModalOpen(false)}
         confirmLoading={modalLoading}
         width={640}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical">
           <Row gutter={16}>

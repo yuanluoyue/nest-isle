@@ -1,5 +1,5 @@
 import React from 'react';
-import type { MenuProps } from 'antd';
+import type { MenuProps } from '../ui';
 import {
   DashboardOutlined,
   UserOutlined,

@@ -1,19 +1,32 @@
-import React, { useEffect } from 'react';
-import { Layout, Menu } from 'antd';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Layout, Menu } from '../ui';
 import { useMenuStore } from '../../stores/menu';
 import { useSettingsStore } from '../../stores/settings';
 import { useTenantStore, getBrandName } from '../../stores/tenant';
+import type { MenuItem } from '../../types/api';
 import { buildMenuItems } from './menu';
 
 const { Sider } = Layout;
+
+/** 收集菜单里所有可跳转路径 */
+function collectPaths(menus: MenuItem[]): string[] {
+  const paths: string[] = [];
+  const walk = (list: MenuItem[]) => {
+    list.forEach((item) => {
+      if (item.path && item.type !== 2) paths.push(item.path);
+      if (item.children?.length) walk(item.children);
+    });
+  };
+  walk(menus);
+  return paths;
+}
 
 const SideMenu: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { menus } = useMenuStore();
   const collapsed = useSettingsStore((s) => s.menuCollapsed);
-  const themeMode = useSettingsStore((s) => s.themeMode);
 
   const profile = useTenantStore((s) => s.profile);
   const fetchProfile = useTenantStore((s) => s.fetch);
@@ -25,82 +38,80 @@ const SideMenu: React.FC = () => {
   // 中文取第一个字、英文取首字母
   const brandInitial = Array.from(brandName)[0]?.toUpperCase() ?? 'A';
 
-  const selectedKeys = [location.pathname];
-  const openKeys = collapsed
-    ? []
-    : location.pathname
-        .split('/')
-        .filter(Boolean)
-        .reduce<string[]>((acc, _, i, arr) => {
-          const path = '/' + arr.slice(0, i + 1).join('/');
-          acc.push(path);
-          return acc;
-        }, [])
-        .slice(0, -1);
+  // 详情页（如 /form/design/designer）高亮到最长匹配的父级菜单
+  const selectedKeys = useMemo(() => {
+    const matched = collectPaths(menus)
+      .filter(
+        (path) =>
+          path !== '/' &&
+          (location.pathname === path ||
+            location.pathname.startsWith(`${path}/`)),
+      )
+      .sort((a, b) => b.length - a.length)[0];
+    return [matched ?? location.pathname];
+  }, [menus, location.pathname]);
 
-  const menuItems = buildMenuItems(menus);
-  const isDark = themeMode === 'dark';
+  // 只展开当前页所在分组，其余保持折叠，侧栏不会铺成一整棵目录树
+  const activeParentKeys = useMemo(() => {
+    const segments = location.pathname.split('/').filter(Boolean);
+    const keys: string[] = [];
+    for (let i = 1; i < segments.length; i += 1) {
+      keys.push(`/${segments.slice(0, i).join('/')}`);
+    }
+    return keys;
+  }, [location.pathname]);
+
+  const [openKeys, setOpenKeys] = useState<string[]>(activeParentKeys);
+  useEffect(() => {
+    if (collapsed) return;
+    setOpenKeys((prev) => Array.from(new Set([...prev, ...activeParentKeys])));
+  }, [activeParentKeys, collapsed]);
+
+  const menuItems = useMemo(() => buildMenuItems(menus), [menus]);
 
   return (
     <Sider
+      className="console-sider"
       trigger={null}
       collapsible
       collapsed={collapsed}
-      theme={isDark ? 'dark' : 'light'}
-      style={{
-        height: '100vh',
-        position: 'sticky',
-        top: 0,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      collapsedWidth={64}
+      width={200}
+      theme="light"
     >
-      {/* Logo - 固定不滚动 */}
-      <div
+      <button
+        type="button"
+        className="console-sider__logo"
         onClick={() => navigate('/dashboard')}
-        style={{
-          height: 32,
-          margin: 16,
-          background: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.06)',
-          borderRadius: 6,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: isDark ? '#fff' : '#1F2925',
-          fontWeight: 'bold',
-          fontSize: collapsed ? 14 : 16,
-          flexShrink: 0,
-          cursor: 'pointer',
-        }}
+        title={`${brandName} · 管理后台`}
       >
         {profile?.logo ? (
           <img
+            className="console-sider__mark console-sider__mark--img"
             src={profile.logo}
-            alt={brandName}
-            style={{
-              maxHeight: 24,
-              maxWidth: collapsed ? 24 : '80%',
-              objectFit: 'contain',
-            }}
+            alt=""
           />
-        ) : collapsed ? (
-          brandInitial
         ) : (
-          brandName
+          <span className="console-sider__mark">{brandInitial}</span>
         )}
-      </div>
-      {/* 菜单 - 独立滚动区域，logo 区域高 32+margin 16*2=64px */}
-      <div
-        className="side-menu-scroll"
-        style={{ height: 'calc(100vh - 64px)', overflowY: 'auto', overflowX: 'hidden' }}
-      >
+        {!collapsed ? (
+          <span className="console-sider__logo-text">
+            <strong>{brandName}</strong>
+            <small>管理后台</small>
+          </span>
+        ) : null}
+      </button>
+      <div className="side-menu-scroll">
         <Menu
-          theme={isDark ? 'dark' : 'light'}
+          theme="light"
           mode="inline"
           selectedKeys={selectedKeys}
-          defaultOpenKeys={openKeys}
+          openKeys={collapsed ? [] : openKeys}
+          onOpenChange={setOpenKeys}
           items={menuItems}
-          onClick={({ key }) => navigate(key)}
+          onClick={({ key }) => {
+            if (key.startsWith('/')) navigate(key);
+          }}
         />
       </div>
     </Sider>

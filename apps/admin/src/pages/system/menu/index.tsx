@@ -12,7 +12,7 @@ import {
   Col,
   InputNumber,
   TreeSelect,
-} from 'antd';
+} from '../../../components/ui';
 import { PlusOutlined, EditOutlined, DeleteOutlined, ApartmentOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { MenuItem, CreateMenuParams, QueryMenuParams } from '../../../types/api';
@@ -291,7 +291,7 @@ const MenuPage = () => {
         onCancel={() => setModalOpen(false)}
         confirmLoading={modalLoading}
         width={650}
-        destroyOnClose
+        destroyOnHidden
         afterOpenChange={(open) => {
           if (open && editRecord) {
             form.setFieldsValue(editRecord);

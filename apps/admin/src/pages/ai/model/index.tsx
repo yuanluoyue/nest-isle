@@ -14,7 +14,7 @@ import {
   Badge,
   Switch,
   Alert,
-} from 'antd';
+} from '../../../components/ui';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { AiModelItem, AiProviderItem, QueryAiModelParams, CreateAiModelParams, UpdateAiModelParams } from '../../../types/api';

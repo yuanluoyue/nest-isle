@@ -14,7 +14,7 @@ import {
   InputNumber,
   Select,
   Empty,
-} from 'antd';
+} from '../../../components/ui';
 import { PlusOutlined, ReloadOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { DictTypeItem, DictItem, CreateDictTypeParams, CreateDictItemParams } from '../../../types/api';

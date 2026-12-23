@@ -9,7 +9,7 @@ import {
   Space,
   Spin,
   Typography,
-} from 'antd';
+} from '../../../components/ui';
 import { getTenantProfile, updateTenantProfile } from '../../../api/tenant';
 import { useTenantStore } from '../../../stores/tenant';
 import type { TenantProfile, UpdateTenantParams } from '../../../types/api';
@@ -63,7 +63,7 @@ export default function TenantPage() {
   if (loading) return <Spin style={{ display: 'block', margin: '80px auto' }} />;
 
   return (
-    <Space direction="vertical" size={16} style={{ width: '100%', maxWidth: 880 }}>
+    <Space orientation="vertical" size={16} style={{ width: '100%', maxWidth: 880 }}>
       <Card title="组织信息">
         <Form form={form} layout="vertical" onFinish={onFinish} disabled={saving}>
           <Form.Item

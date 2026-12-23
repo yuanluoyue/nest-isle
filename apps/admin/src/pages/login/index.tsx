@@ -4,7 +4,7 @@ import {
   useCallback,
   type CSSProperties,
 } from 'react';
-import { Form, Input, Button, Checkbox, Alert, message, theme } from 'antd';
+import { Form, Input, Button, Checkbox, Alert, message, theme } from '../../components/ui';
 import {
   UserOutlined,
   LockOutlined,

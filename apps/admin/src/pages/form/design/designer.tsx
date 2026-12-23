@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Space, Spin, message, Modal, Input, Select, theme } from 'antd';
+import { Button, Space, Spin, message, Modal, Input, Select, theme } from '../../../components/ui';
 import { ArrowLeftOutlined, SaveOutlined, RobotOutlined } from '@ant-design/icons';
 import Generator, { defaultSettings } from 'fr-generator';
 import { getFormDetail, updateForm, aiGenerateSchema } from '../../../api/form';
@@ -249,7 +249,7 @@ const FormDesignerPage = () => {
         okText="生成"
         cancelText="取消"
         width={600}
-        destroyOnClose
+        destroyOnHidden
       >
         <div style={{ marginBottom: 16 }}>
           <div style={{ marginBottom: 6, fontWeight: 500 }}>选择模型</div>

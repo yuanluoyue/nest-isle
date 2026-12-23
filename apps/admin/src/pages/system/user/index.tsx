@@ -18,7 +18,7 @@ import {
   Alert,
   Typography,
   theme,
-} from 'antd';
+} from '../../../components/ui';
 import {
   PlusOutlined,
   KeyOutlined,
@@ -668,7 +668,7 @@ const UserPage = () => {
         onCancel={() => setModalOpen(false)}
         confirmLoading={modalLoading}
         width={600}
-        destroyOnClose
+        destroyOnHidden
         afterOpenChange={(open) => {
           if (open && editRecord) {
             form.setFieldsValue(editRecord);
@@ -762,7 +762,7 @@ const UserPage = () => {
         open={resetModalOpen}
         onOk={handleResetPasswordOk}
         onCancel={() => setResetModalOpen(false)}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={resetForm} layout="vertical" preserve={false}>
           <Form.Item
@@ -784,7 +784,7 @@ const UserPage = () => {
         onCancel={() => setRoleModalOpen(false)}
         confirmLoading={roleLoading}
         width={600}
-        destroyOnClose
+        destroyOnHidden
       >
         <Transfer
           dataSource={allRoles.map((r) => ({ key: r.id, title: r.name, description: r.code }))}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Card, Select, Button, Input, Space, Spin, Empty, Typography, theme } from 'antd';
+import { Card, Select, Button, Input, Space, Spin, Empty, Typography, theme } from '../../../components/ui';
 import { SendOutlined } from '@ant-design/icons';
 import type { AiModelItem } from '../../../types/api';
 import { getModelList } from '../../../api/ai-model';

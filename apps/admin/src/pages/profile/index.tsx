@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, Descriptions, Avatar, Tag, Button, Form, Input, Select, Upload, message, Spin, theme } from 'antd';
+import { Card, Descriptions, Avatar, Tag, Button, Form, Input, Select, Upload, message, Spin, theme } from '../../components/ui';
 import { UserOutlined, EditOutlined, CameraOutlined } from '@ant-design/icons';
 import { getProfile, updateProfile, changePassword } from '../../api/auth';
 import { uploadAvatar } from '../../api/file';

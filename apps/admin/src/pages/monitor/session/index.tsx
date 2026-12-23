@@ -7,7 +7,7 @@ import {
   message,
   Badge,
   Col,
-} from 'antd';
+} from '../../../components/ui';
 import type { ColumnsType } from 'antd/es/table';
 import { LogoutOutlined, SearchOutlined } from '@ant-design/icons';
 import type { SessionItem, QuerySessionParams } from '../../../types/api';

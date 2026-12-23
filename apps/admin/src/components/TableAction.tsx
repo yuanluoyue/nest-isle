@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Popconfirm, Tooltip } from 'antd';
+import { Button, Popconfirm, Tooltip } from './ui';
 
 export interface TableActionConfirm {
   readonly title: string;
@@ -33,12 +33,13 @@ export function TableAction({
   const button = (
     <Tooltip title={title}>
       <Button
-        type="link"
+        type="text"
         size="small"
         danger={danger}
         disabled={disabled}
         loading={loading}
         icon={icon}
+        aria-label={title}
         onClick={confirm ? undefined : onClick}
       />
     </Tooltip>

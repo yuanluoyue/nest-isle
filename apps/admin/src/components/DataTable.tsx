@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Card, Space, Table, type TableProps } from 'antd';
+import { Button, Card, Table, type TableProps } from './ui';
 import { ReloadOutlined } from '@ant-design/icons';
 
 export interface DataTableProps<T extends object>
@@ -35,28 +35,30 @@ export function DataTable<T extends object>({
   onRefresh,
   banner,
   paginated = true,
+  size = 'small',
   ...tableProps
 }: DataTableProps<T>) {
   const showToolbar = Boolean(toolbar) || Boolean(extra) || Boolean(onRefresh);
 
   return (
-    <Card>
+    <Card className="data-table-card">
       {showToolbar && (
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-          <Space>{toolbar}</Space>
-          <Space>
+        <div className="data-table__toolbar">
+          <div className="data-table__tools">{toolbar}</div>
+          <div className="data-table__extra">
             {extra}
             {onRefresh && (
               <Button icon={<ReloadOutlined />} onClick={onRefresh}>
                 刷新
               </Button>
             )}
-          </Space>
+          </div>
         </div>
       )}
       {banner}
       <Table<T>
         {...tableProps}
+        size={size}
         dataSource={dataSource}
         pagination={
           paginated

@@ -13,7 +13,7 @@ import {
   Tree,
   InputNumber,
   TreeSelect,
-} from 'antd';
+} from '../../../components/ui';
 import { PlusOutlined, EditOutlined, DeleteOutlined, SafetyOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { RoleItem, CreateRoleParams, QueryRoleParams, MenuItem, DeptItem } from '../../../types/api';
@@ -357,7 +357,7 @@ const RolePage = () => {
         onCancel={() => setModalOpen(false)}
         confirmLoading={modalLoading}
         width={500}
-        destroyOnClose
+        destroyOnHidden
         afterOpenChange={(open) => {
           if (open && editRecord) {
             form.setFieldsValue(editRecord);
@@ -427,7 +427,7 @@ const RolePage = () => {
         onCancel={() => setPermModalOpen(false)}
         confirmLoading={permLoading}
         width={500}
-        destroyOnClose
+        destroyOnHidden
       >
         <Tree
           checkable

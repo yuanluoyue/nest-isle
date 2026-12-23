@@ -8,7 +8,7 @@ import {
   Col,
   Typography,
   Empty,
-} from 'antd';
+} from '../../../components/ui';
 import type { ColumnsType } from 'antd/es/table';
 import type { DataChangeItem, QueryDataChangeParams } from '../../../types/api';
 import { getDataChangeList } from '../../../api/data-change';
@@ -78,7 +78,7 @@ const DataChangePage = () => {
       dataIndex: 'tableName',
       width: 180,
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <span>{tableLabelMap[record.tableName] ?? record.tableName}</span>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {record.recordLabel ?? record.recordId.slice(0, 8)}

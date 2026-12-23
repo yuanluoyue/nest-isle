@@ -11,7 +11,7 @@ import {
   Spin,
   Empty,
   theme,
-} from 'antd';
+} from '../../../components/ui';
 import { DeleteOutlined, EyeOutlined, DesktopOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { FormRecordItem, QueryFormRecordParams, FormItem } from '../../../types/api';
@@ -206,8 +206,8 @@ const FormRecordPage = () => {
         title="数据详情"
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
-        width={600}
-        destroyOnClose
+        size={600}
+        destroyOnHidden
       >
         {detailRecord && (
           <Descriptions column={1} bordered>
@@ -233,8 +233,8 @@ const FormRecordPage = () => {
           setPreviewSchema(null);
           setPreviewData(null);
         }}
-        width={700}
-        destroyOnClose
+        size={700}
+        destroyOnHidden
       >
         {previewLoading ? (
           <div style={{ textAlign: 'center', padding: 40 }}>

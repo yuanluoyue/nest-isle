@@ -15,7 +15,7 @@ import {
   Alert,
   Tag,
   Popconfirm,
-} from 'antd';
+} from '../../../components/ui';
 import {
   PlusOutlined,
   EditOutlined,
@@ -199,7 +199,7 @@ const PlanPage = () => {
       dataIndex: 'name',
       width: 200,
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Space size={6}>
             <Typography.Text strong>{record.name}</Typography.Text>
             {record.seedKey ? <Tag color="gold">演示数据</Tag> : null}
@@ -218,7 +218,7 @@ const PlanPage = () => {
         record.priceMonthly === 0 && record.priceYearly === 0 ? (
           <Badge status="default" text="免费" />
         ) : (
-          <Space direction="vertical" size={0}>
+          <Space orientation="vertical" size={0}>
             <span>¥{fenToYuan(record.priceMonthly)} / 月</span>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               ¥{fenToYuan(record.priceYearly)} / 年

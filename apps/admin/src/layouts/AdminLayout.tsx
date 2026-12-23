@@ -1,30 +1,29 @@
 import { useState, useMemo, useEffect } from 'react';
 import {
-  Layout,
   Avatar,
-  Dropdown,
-  Breadcrumb,
-  theme,
   Badge,
+  Breadcrumb,
+  Drawer,
+  Dropdown,
+  Empty,
+  Layout,
+  PageHeader,
   Popover,
-  List,
-  Typography,
   Space,
   Tag,
-  Drawer,
-  Button,
   Tooltip,
-} from 'antd';
+  Typography,
+} from '../components/ui';
 import {
   UserOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   BellOutlined,
-  CheckOutlined,
   SunOutlined,
   MoonOutlined,
   SearchOutlined,
+  HomeOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/auth';
@@ -32,10 +31,12 @@ import ForcePasswordChange from '../pages/force-password';
 import { useMenuStore } from '../stores/menu';
 import { useSettingsStore } from '../stores/settings';
 import { useNotificationStore } from '../stores/notification';
+import { useTenantStore, getBrandName } from '../stores/tenant';
 import { useProfile } from '../hooks/useProfile';
 import { useNotificationSocket } from '../hooks/useNotificationSocket';
 import { logout as logoutApi } from '../api/auth';
 import { getNotificationDetail, markAsRead } from '../api/notification';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import SideMenu from '../components/SideMenu';
 import SearchModal from '../components/SearchModal';
 import type { MenuItem, NotificationReceiverItem } from '../types/api';
@@ -45,34 +46,48 @@ const { Header, Content } = Layout;
 // 公共路径，所有登录用户都能访问
 const PUBLIC_PATHS = ['/dashboard', '/profile', '/notification', '/403'];
 
-function buildBreadcrumbItems(menus: MenuItem[], pathname: string) {
-  const items: { title: string; path?: string }[] = [{ title: '首页', path: '/dashboard' }];
+const FALLBACK_TITLES: Record<string, string> = {
+  '/profile': '个人信息',
+  '/notification': '站内信',
+  '/403': '无访问权限',
+};
 
-  const findPath = (menuList: MenuItem[], target: string, parents: MenuItem[]): boolean => {
-    for (const menu of menuList) {
-      if (menu.path === target) {
-        parents.forEach((p) => items.push({ title: p.name || '', path: p.path || undefined }));
-        items.push({ title: menu.name || '' });
-        return true;
-      }
-      if (menu.children && findPath(menu.children, target, [...parents, menu])) {
-        return true;
+/** 在菜单树里找当前路径对应的完整链路：精确匹配优先，其次最长前缀匹配 */
+function findMenuChain(menus: MenuItem[], pathname: string): MenuItem[] {
+  const search = (
+    list: MenuItem[],
+    target: string,
+    parents: MenuItem[],
+  ): MenuItem[] | null => {
+    for (const menu of list) {
+      if (menu.path === target) return [...parents, menu];
+      if (menu.children?.length) {
+        const found = search(menu.children, target, [...parents, menu]);
+        if (found) return found;
       }
     }
-    return false;
+    return null;
   };
 
-  findPath(menus, pathname, []);
+  const exact = search(menus, pathname, []);
+  if (exact) return exact;
 
-  // 特殊页面不在菜单中
-  if (items.length === 1 && pathname === '/profile') {
-    items.push({ title: '个人信息' });
-  }
-  if (items.length === 1 && pathname === '/notification') {
-    items.push({ title: '站内信' });
-  }
-
-  return items;
+  let best: MenuItem[] = [];
+  const walk = (list: MenuItem[], parents: MenuItem[]) => {
+    for (const menu of list) {
+      const chain = [...parents, menu];
+      if (
+        menu.path &&
+        (pathname === menu.path || pathname.startsWith(`${menu.path}/`)) &&
+        chain.length >= best.length
+      ) {
+        best = chain;
+      }
+      if (menu.children?.length) walk(menu.children, chain);
+    }
+  };
+  walk(menus, []);
+  return best;
 }
 
 // 收集所有菜单 path（递归）
@@ -97,28 +112,32 @@ function hasMenuPermission(pathname: string, menus: MenuItem[]): boolean {
   );
 }
 
-const priorityMap: Record<number, { color: string; text: string }> = {
-  0: { color: 'default', text: '普通' },
-  1: { color: 'orange', text: '重要' },
-  2: { color: 'red', text: '紧急' },
-};
-
-const typeMap: Record<string, { color: string; text: string }> = {
-  announcement: { color: 'blue', text: '通知公告' },
-  role_change: { color: 'purple', text: '角色变更' },
-};
+function formatShortTime(value?: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getMonth() + 1}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 const AdminLayout = () => {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { token: themeToken } = theme.useToken();
   const { clearAuth } = useAuthStore();
   const { menus } = useMenuStore();
   const user = useProfile();
-  const { menuCollapsed, toggleMenuCollapsed, themeMode, toggleThemeMode } = useSettingsStore();
+  const { menuCollapsed, toggleMenuCollapsed, themeMode, toggleThemeMode } =
+    useSettingsStore();
   const { unreadCount, latestNotifications, fetchUnreadCount, setLatestNotifications } =
     useNotificationStore();
+  const profile = useTenantStore((s) => s.profile);
+  const fetchProfile = useTenantStore((s) => s.fetch);
+  const brandName = getBrandName(profile);
+
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
 
   // 通知浮层
   const [notificationPopoverOpen, setNotificationPopoverOpen] = useState(false);
@@ -134,10 +153,32 @@ const AdminLayout = () => {
     fetchUnreadCount();
   }, [fetchUnreadCount]);
 
-  const breadcrumbItems = useMemo(
-    () => buildBreadcrumbItems(menus, location.pathname),
+  const menuChain = useMemo(
+    () => findMenuChain(menus, location.pathname),
     [menus, location.pathname],
   );
+
+  const breadcrumbItems = useMemo(() => {
+    const items: { title: string; path?: string }[] = [
+      { title: '首页', path: '/dashboard' },
+    ];
+    menuChain.forEach((menu, index) => {
+      items.push({
+        title: menu.name || '',
+        path:
+          index < menuChain.length - 1 && menu.path ? menu.path : undefined,
+      });
+    });
+    if (items.length === 1 && FALLBACK_TITLES[location.pathname]) {
+      items.push({ title: FALLBACK_TITLES[location.pathname] });
+    }
+    return items;
+  }, [menuChain, location.pathname]);
+
+  const pageTitle = useMemo(() => {
+    const current = menuChain[menuChain.length - 1]?.name;
+    return current || FALLBACK_TITLES[location.pathname] || '管理后台';
+  }, [menuChain, location.pathname]);
 
   // 权限校验：菜单加载后，若无当前路径权限则重定向到 403 页面
   useEffect(() => {
@@ -160,12 +201,22 @@ const AdminLayout = () => {
 
   const userMenuItems = [
     {
+      key: 'who',
+      disabled: true,
+      label: (
+        <span className="console-header__who">
+          <strong>{user?.nickname || user?.username || '管理员'}</strong>
+          <small>{user?.username || ''}</small>
+        </span>
+      ),
+    },
+    { type: 'divider' as const },
+    {
       key: 'profile',
       icon: <UserOutlined />,
       label: '个人信息',
       onClick: () => navigate('/profile'),
     },
-    { type: 'divider' as const },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
@@ -197,78 +248,61 @@ const AdminLayout = () => {
     }
   };
 
-  // 勾选已读 → 仅标记已读，不弹详情
-  const handleMarkRead = async (e: React.MouseEvent, item: NotificationReceiverItem) => {
-    e.stopPropagation();
-    try {
-      await markAsRead(item.id);
-      fetchUnreadCount();
-      setLatestNotifications(
-        latestNotifications.map((n) =>
-          n.id === item.id ? { ...n, status: 'read' } : n,
-        ),
-      );
-    } catch {
-      // 忽略
-    }
-  };
-
   const notificationContent = (
-    <div style={{ width: 360 }}>
-      <List
-        dataSource={latestNotifications}
-        locale={{ emptyText: '暂无通知' }}
-        renderItem={(item) => (
-          <List.Item
-            style={{ cursor: 'pointer', padding: '8px 0' }}
-            onClick={() => handleNotificationClick(item)}
-            actions={
-              item.status === 'unread'
-                ? [
-                  <Tooltip key="read" title="标记已读">
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<CheckOutlined />}
-                      onClick={(e) => handleMarkRead(e, item)}
-                    />
-                  </Tooltip>,
-                ]
-                : undefined
-            }
-          >
-            <List.Item.Meta
-              title={
-                <Space>
-                  <Tag color={item.status === 'unread' ? 'blue' : 'default'} style={{ fontSize: 11 }}>
-                    {item.status === 'unread' ? '未读' : '已读'}
-                  </Tag>
-                  <span style={{ fontSize: 13, fontWeight: item.status === 'unread' ? 600 : 400 }}>
-                    {item.notification?.title}
-                  </span>
-                  {item.notification?.priority === 1 && <Tag color="orange">重要</Tag>}
-                  {item.notification?.priority === 2 && <Tag color="red">紧急</Tag>}
-                </Space>
-              }
-              description={
-                <Typography.Paragraph
-                  ellipsis={{ rows: 2 }}
-                  style={{ margin: 0, fontSize: 12, color: themeToken.colorTextSecondary }}
-                >
-                  {item.notification?.content}
-                </Typography.Paragraph>
-              }
-            />
-          </List.Item>
-        )}
-      />
-      {latestNotifications.length > 0 && (
-        <div style={{ textAlign: 'center', padding: '8px 0 0' }}>
-          <Typography.Link onClick={() => navigate('/notification')}>
-            查看全部通知
-          </Typography.Link>
+    <div className="console-notify-panel">
+      <div className="console-notify-panel__head">
+        <span>通知</span>
+        {unreadCount > 0 ? (
+          <Typography.Text type="secondary" className="small">
+            {unreadCount} 条未读
+          </Typography.Text>
+        ) : null}
+      </div>
+      {latestNotifications.length === 0 ? (
+        <div className="console-notify-panel__state">
+          <Empty description="暂无通知" />
+        </div>
+      ) : (
+        <div className="console-notify-list">
+          {latestNotifications.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`console-notify-item${
+                item.status === 'unread' ? ' console-notify-item--unread' : ''
+              }`}
+              onClick={() => handleNotificationClick(item)}
+            >
+              <span className="console-notify-item__head">
+                {item.notification?.priority === 2 ? (
+                  <Tag color="red">紧急</Tag>
+                ) : item.notification?.priority === 1 ? (
+                  <Tag color="orange">重要</Tag>
+                ) : null}
+                <span className="console-notify-item__title">
+                  {item.notification?.title}
+                </span>
+                <span className="console-notify-item__time">
+                  {formatShortTime(item.createdAt)}
+                </span>
+              </span>
+              <span className="console-notify-item__body">
+                {item.notification?.content}
+              </span>
+            </button>
+          ))}
         </div>
       )}
+      <div className="console-notify-panel__foot">
+        <Typography.Link
+          onClick={() => {
+            setNotificationPopoverOpen(false);
+            navigate('/notification');
+          }}
+        >
+          查看全部通知
+        </Typography.Link>
+      </div>
     </div>
   );
 
@@ -279,109 +313,148 @@ const AdminLayout = () => {
   }
 
   return (
-    <Layout style={{ height: '100vh' }}>
+    <Layout className="console-shell" style={{ height: '100vh' }}>
       <SideMenu />
-      <Layout>
-        <Header
-          style={{
-            padding: '0 16px',
-            background: themeToken.colorBgContainer,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div
-              style={{ cursor: 'pointer', fontSize: 18, marginRight: 12 }}
+      <Layout className="console-shell__right">
+        <Header className="console-header">
+          <div className="console-header__left">
+            <button
+              type="button"
+              className="console-header__toggle"
               onClick={toggleMenuCollapsed}
+              aria-label={menuCollapsed ? '展开菜单' : '收起菜单'}
+              title={menuCollapsed ? '展开菜单' : '收起菜单'}
             >
               {menuCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            </button>
+            <div className="console-header__tenant-group">
+              <span className="console-header__tenant" title={brandName}>
+                {brandName}
+              </span>
             </div>
-            <Breadcrumb
-              items={breadcrumbItems.map((item, index) => ({
-                title: index === 0 ? (
-                  <a onClick={() => navigate('/dashboard')}>{item.title}</a>
-                ) : (
-                  item.title
-                ),
-              }))}
-            />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div className="console-header__right">
             <Tooltip title="全局搜索">
-              <div
-                style={{ cursor: 'pointer', fontSize: 18 }}
+              <button
+                type="button"
+                className="console-header__icon"
                 onClick={() => setSearchModalOpen(true)}
+                aria-label="全局搜索"
               >
                 <SearchOutlined />
-              </div>
+              </button>
             </Tooltip>
             <Popover
               content={notificationContent}
-              title="通知"
               trigger="click"
               placement="bottomRight"
+              arrow={false}
+              overlayClassName="console-notify-popover"
               open={notificationPopoverOpen}
               onOpenChange={setNotificationPopoverOpen}
             >
-              <Badge count={unreadCount} size="small" style={{ cursor: 'pointer' }}>
-                <BellOutlined style={{ fontSize: 18, cursor: 'pointer' }} />
-              </Badge>
+              <button
+                type="button"
+                className="console-header__icon"
+                aria-label="通知"
+              >
+                <Badge count={unreadCount} size="small" offset={[2, -2]}>
+                  <BellOutlined style={{ fontSize: 17 }} />
+                </Badge>
+              </button>
             </Popover>
             <Tooltip title={themeMode === 'dark' ? '切换亮色模式' : '切换暗色模式'}>
-              <div style={{ cursor: 'pointer', fontSize: 18 }} onClick={toggleThemeMode}>
+              <button
+                type="button"
+                className="console-header__icon"
+                onClick={toggleThemeMode}
+                aria-label={themeMode === 'dark' ? '切换亮色模式' : '切换暗色模式'}
+              >
                 {themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
-              </div>
+              </button>
             </Tooltip>
+            <span className="console-header__divider" />
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
-              <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Avatar src={user?.avatar} icon={!user?.avatar ? <UserOutlined /> : undefined} />
+              <button type="button" className="console-header__user" aria-label="用户菜单">
+                <Avatar
+                  size={30}
+                  src={user?.avatar}
+                  icon={!user?.avatar ? <UserOutlined /> : undefined}
+                />
                 <span>{user?.nickname || user?.username || 'Admin'}</span>
-              </div>
+              </button>
             </Dropdown>
           </div>
         </Header>
-        <Content
-          style={{
-            margin: 16,
-            padding: 24,
-            background: themeToken.colorBgContainer,
-            borderRadius: 8,
-            overflow: 'auto',
-          }}
-        >
-          <Outlet />
+
+        <Content className="console-content">
+          <div className="console-crumbs">
+            <div className="console-crumbs__main">
+              <span className="console-crumbs__lead" aria-hidden>
+                <HomeOutlined />
+              </span>
+              <Breadcrumb
+                items={breadcrumbItems.map((item, index) => ({
+                  title:
+                    item.path && index < breadcrumbItems.length - 1 ? (
+                      <button
+                        type="button"
+                        className="console-crumbs__link"
+                        onClick={() => navigate(item.path as string)}
+                      >
+                        {item.title}
+                      </button>
+                    ) : (
+                      item.title
+                    ),
+                }))}
+              />
+            </div>
+          </div>
+          <div className="console-content__inner">
+            <PageHeader title={pageTitle} />
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
         </Content>
       </Layout>
 
       {/* 通知详情抽屉 */}
       <Drawer
         title="通知详情"
+        className="console-drawer"
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
-        width={480}
+        size={480}
       >
         {detail?.notification && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <Typography.Title level={4} style={{ marginTop: 0 }}>
+          <div className="stack">
+            <Typography.Title level={4} style={{ margin: 0 }}>
               {detail.notification.title}
             </Typography.Title>
-            <div>
-              <Space size={16}>
-                <Tag color={typeMap[detail.notification.type ?? 'announcement']?.color ?? 'default'}>
-                  {typeMap[detail.notification.type ?? 'announcement']?.text ?? detail.notification.type}
-                </Tag>
-                <Tag color={priorityMap[detail.notification.priority ?? 0]?.color ?? 'default'}>
-                  {priorityMap[detail.notification.priority ?? 0]?.text ?? '普通'}
-                </Tag>
-                <Tag color={detail.status === 'unread' ? 'blue' : 'default'}>
-                  {detail.status === 'unread' ? '未读' : '已读'}
-                </Tag>
-              </Space>
-            </div>
-            <div style={{ color: themeToken.colorTextTertiary, fontSize: 13 }}>
+            <Space size={8}>
+              <Tag>{detail.notification.type === 'role_change' ? '角色变更' : '通知公告'}</Tag>
+              <Tag
+                color={
+                  detail.notification.priority === 2
+                    ? 'red'
+                    : detail.notification.priority === 1
+                      ? 'orange'
+                      : 'default'
+                }
+              >
+                {detail.notification.priority === 2
+                  ? '紧急'
+                  : detail.notification.priority === 1
+                    ? '重要'
+                    : '普通'}
+              </Tag>
+              <Tag color={detail.status === 'unread' ? 'blue' : 'default'}>
+                {detail.status === 'unread' ? '未读' : '已读'}
+              </Tag>
+            </Space>
+            <div className="faint small">
               {detail.createdAt ? new Date(detail.createdAt).toLocaleString() : '-'}
               {detail.readAt && (
                 <span style={{ marginLeft: 16 }}>
@@ -391,9 +464,9 @@ const AdminLayout = () => {
             </div>
             <div
               style={{
-                background: themeToken.colorFillQuaternary,
+                background: 'var(--fill)',
                 padding: 16,
-                borderRadius: 8,
+                borderRadius: 'var(--radius)',
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 lineHeight: 1.8,
@@ -407,7 +480,7 @@ const AdminLayout = () => {
                 <Typography.Link
                   onClick={() => {
                     setDetailOpen(false);
-                    window.location.hash = detail.notification?.link ?? '';
+                    navigate(detail.notification?.link ?? '/dashboard');
                   }}
                 >
                   {detail.notification.link}

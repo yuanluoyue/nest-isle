@@ -11,7 +11,7 @@ import {
   message,
   Col,
   Drawer,
-} from 'antd';
+} from '../../../components/ui';
 import {
   PlusOutlined,
   EditOutlined,
@@ -317,7 +317,7 @@ const FormDesignPage = () => {
         onCancel={() => setModalOpen(false)}
         confirmLoading={modalLoading}
         width={500}
-        destroyOnClose
+        destroyOnHidden
         afterOpenChange={(open) => {
           if (open && editRecord) {
             form.setFieldsValue(editRecord);
@@ -342,8 +342,8 @@ const FormDesignPage = () => {
         title={previewTitle}
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
-        width={600}
-        destroyOnClose
+        size={600}
+        destroyOnHidden
       >
         {previewSchema && (
           <FormPreview schema={previewSchema} />

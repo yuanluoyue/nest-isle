@@ -14,7 +14,7 @@ import {
   Switch,
   Tag,
   Popconfirm,
-} from 'antd';
+} from '../../../components/ui';
 import {
   PlusOutlined,
   EditOutlined,
