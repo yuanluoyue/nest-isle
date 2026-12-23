@@ -36,7 +36,7 @@ export function LoginPage() {
       footer={
         <>
           还没有账号？{' '}
-          <Link to="/register" className="text-brand-400 hover:underline">
+          <Link to="/register" className="text-brand-600 hover:underline">
             免费注册
           </Link>
         </>
@@ -65,7 +65,7 @@ export function LoginPage() {
         </Field>
 
         {error ? (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
             {error}
           </div>
         ) : null}

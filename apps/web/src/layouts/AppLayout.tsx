@@ -33,8 +33,8 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950">
-      <header className="border-b border-white/6 bg-ink-950/80 backdrop-blur-xl">
+    <div className="min-h-screen bg-white">
+      <header className="border-b border-slate-200 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
           <div className="flex items-center gap-6">
             <Logo />
@@ -46,8 +46,8 @@ export function AppLayout() {
                   className={({ isActive }) =>
                     `rounded-lg px-3 py-2 text-sm transition ${
                       isActive
-                        ? 'bg-white/8 text-white'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-slate-100 font-medium text-slate-900'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`
                   }
                 >
@@ -58,15 +58,15 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-slate-400 sm:inline">
+            <span className="hidden text-sm text-slate-600 sm:inline">
               {user?.nickname || user?.username}
             </span>
-            <span className="rounded-full border border-mint-400/30 bg-mint-400/10 px-2.5 py-1 text-xs font-medium text-mint-400">
+            <span className="rounded-full border border-mint-600/30 bg-mint-600/10 px-2.5 py-1 text-xs font-medium text-mint-600">
               {billing?.plan?.name ?? '免费版'}
             </span>
             <button
               onClick={handleLogout}
-              className="rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+              className="rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
               退出
             </button>
@@ -74,7 +74,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <nav className="border-b border-white/6 sm:hidden">
+      <nav className="border-b border-slate-200 sm:hidden">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-1 px-6 py-2">
           {tabs.map((tab) => (
             <NavLink
@@ -83,8 +83,8 @@ export function AppLayout() {
               className={({ isActive }) =>
                 `rounded-lg px-3 py-1.5 text-sm transition ${
                   isActive
-                    ? 'bg-white/8 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-slate-100 font-medium text-slate-900'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`
               }
             >
@@ -120,10 +120,10 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   if (!token) {
     return (
       <div className="mx-auto max-w-md px-6 py-24 text-center">
-        <h1 className="text-xl font-semibold text-white">请先登录</h1>
+        <h1 className="text-xl font-semibold text-slate-900">请先登录</h1>
         <Link
           to="/login"
-          className="mt-6 inline-flex h-11 items-center rounded-xl bg-brand-500 px-5 text-sm font-medium text-white"
+          className="mt-6 inline-flex h-11 items-center rounded-xl bg-brand-500 px-5 text-sm font-medium text-white transition hover:bg-brand-600"
         >
           去登录
         </Link>

@@ -60,10 +60,10 @@ export function MockPayPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-ink-950">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="flex items-center justify-between px-6 py-5">
         <Logo />
-        <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs text-amber-200">
+        <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs text-amber-700">
           模拟通道 · 不会真实扣款
         </span>
       </header>
@@ -72,10 +72,10 @@ export function MockPayPage() {
         <Card className="w-full max-w-md p-7">
           {paid ? (
             <div className="text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-mint-400/15">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-mint-600/10">
                 <svg
                   viewBox="0 0 24 24"
-                  className="h-6 w-6 text-mint-400"
+                  className="h-6 w-6 text-mint-600"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -83,12 +83,12 @@ export function MockPayPage() {
                   <path d="M5 12.5l4.5 4.5L19 7" strokeLinecap="round" />
                 </svg>
               </div>
-              <h1 className="mt-5 text-lg font-semibold text-white">支付成功</h1>
+              <h1 className="mt-5 text-lg font-semibold text-slate-900">支付成功</h1>
               <Button className="mt-6 w-full" onClick={() => navigate('/settings')}>
                 查看订阅与额度
               </Button>
               <button
-                className="mt-3 text-xs text-slate-500 hover:text-slate-300"
+                className="mt-3 text-xs text-slate-500 hover:text-slate-900"
                 onClick={() => navigate('/dashboard')}
               >
                 返回控制台
@@ -96,21 +96,21 @@ export function MockPayPage() {
             </div>
           ) : (
             <>
-              <h1 className="text-lg font-semibold text-white">确认支付</h1>
+              <h1 className="text-lg font-semibold text-slate-900">确认支付</h1>
               <p className="mt-1 text-xs text-slate-500">
                 订单号 {orderNo || '缺失'}
               </p>
 
-              <dl className="mt-6 space-y-3 border-t border-white/8 pt-5 text-sm">
+              <dl className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">金额</dt>
-                  <dd className="font-medium text-white">
+                  <dt className="text-slate-500">金额</dt>
+                  <dd className="font-medium text-slate-900">
                     {order ? `¥${formatCny(order.amount)}` : '—'}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">计费周期</dt>
-                  <dd className="text-slate-200">
+                  <dt className="text-slate-500">计费周期</dt>
+                  <dd className="text-slate-700">
                     {order
                       ? order.billingCycle === 'year'
                         ? '年付'
@@ -119,15 +119,15 @@ export function MockPayPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">状态</dt>
-                  <dd className="text-slate-200">
+                  <dt className="text-slate-500">状态</dt>
+                  <dd className="text-slate-700">
                     {order ? (ORDER_STATUS[order.status] ?? '未知') : '—'}
                   </dd>
                 </div>
               </dl>
 
               {error ? (
-                <p className="mt-5 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">
+                <p className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-600">
                   {error}
                 </p>
               ) : null}
@@ -140,7 +140,7 @@ export function MockPayPage() {
                 {paying ? '处理中…' : order?.status === 1 ? '该订单已支付' : '模拟支付成功'}
               </Button>
               <button
-                className="mt-3 w-full text-xs text-slate-500 hover:text-slate-300"
+                className="mt-3 w-full text-xs text-slate-500 hover:text-slate-900"
                 onClick={() => navigate('/pricing')}
               >
                 放弃支付，返回定价

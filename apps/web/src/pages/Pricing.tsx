@@ -55,18 +55,18 @@ export function Pricing() {
   return (
     <Container className="py-16 sm:py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-[34px] leading-tight font-semibold tracking-tight text-white sm:text-[42px]">
+        <h1 className="text-[34px] leading-tight font-semibold tracking-tight text-slate-900 sm:text-[42px]">
           先免费跑起来，再决定付多少
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-slate-400">
+        <p className="mt-4 text-sm leading-relaxed text-slate-600">
           所有档位都包含完整功能，区别只在用量与协作规模。
         </p>
 
-        <div className="mt-8 inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] p-1">
+        <div className="mt-8 inline-flex items-center rounded-full border border-slate-200 bg-slate-100 p-1">
           <button
             onClick={() => setYearly(false)}
             className={`rounded-full px-4 py-1.5 text-sm transition ${
-              yearly ? 'text-slate-400' : 'bg-white/10 text-white'
+              yearly ? 'text-slate-500 hover:text-slate-900' : 'bg-white text-slate-900 shadow-sm'
             }`}
           >
             月付
@@ -74,17 +74,17 @@ export function Pricing() {
           <button
             onClick={() => setYearly(true)}
             className={`rounded-full px-4 py-1.5 text-sm transition ${
-              yearly ? 'bg-white/10 text-white' : 'text-slate-400'
+              yearly ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
             }`}
           >
             年付
-            <span className="ml-1.5 text-xs text-mint-400">省 17%</span>
+            <span className="ml-1.5 text-xs text-mint-600">省 17%</span>
           </button>
         </div>
       </div>
 
       {error ? (
-        <p className="mx-auto mt-8 max-w-md rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-center text-sm text-rose-200">
+        <p className="mx-auto mt-8 max-w-md rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm text-rose-600">
           {error}
         </p>
       ) : null}
@@ -126,13 +126,13 @@ export function Pricing() {
                     </span>
                   ) : null}
 
-                  <p className="text-sm font-medium text-white">{plan.name}</p>
+                  <p className="text-sm font-medium text-slate-900">{plan.name}</p>
                   <p className="mt-1 text-xs text-slate-500">
                     {plan.description ?? ''}
                   </p>
 
                   <p className="mt-6 flex items-baseline gap-1">
-                    <span className="text-4xl font-semibold tracking-tight text-white">
+                    <span className="text-4xl font-semibold tracking-tight text-slate-900">
                       ¥{formatCny(monthly)}
                     </span>
                     <span className="text-sm text-slate-500">/月</span>
@@ -144,16 +144,16 @@ export function Pricing() {
                   </p>
 
                   <ul className="mt-6 flex-1 space-y-2.5">
-                    <li className="flex gap-2 text-sm text-slate-300">
+                    <li className="flex gap-2 text-sm text-slate-700">
                       <Check />
                       每月 {formatNumber(plan.creditsPerCycle)} 额度
                     </li>
-                    <li className="flex gap-2 text-sm text-slate-300">
+                    <li className="flex gap-2 text-sm text-slate-700">
                       <Check />
                       {plan.maxMembers} 名成员
                     </li>
                     {features.map((item) => (
-                      <li key={item} className="flex gap-2 text-sm text-slate-300">
+                      <li key={item} className="flex gap-2 text-sm text-slate-700">
                         <Check />
                         {item}
                       </li>
@@ -188,11 +188,11 @@ export function Pricing() {
       </div>
 
       <div className="mt-20">
-        <h2 className="text-lg font-medium text-white">逐项对比</h2>
-        <div className="mt-5 overflow-x-auto rounded-2xl border border-white/8">
+        <h2 className="text-lg font-medium text-slate-900">逐项对比</h2>
+        <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
-              <tr className="border-b border-white/8 bg-white/[0.02] text-left text-xs text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500">
                 <th className="px-5 py-3 font-normal">能力</th>
                 {plans.map((plan) => (
                   <th key={plan.id} className="px-5 py-3 font-normal">
@@ -202,34 +202,34 @@ export function Pricing() {
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-white/6">
-                <td className="px-5 py-3 text-slate-300">每月额度</td>
+              <tr className="border-b border-slate-100">
+                <td className="px-5 py-3 text-slate-600">每月额度</td>
                 {plans.map((plan) => (
-                  <td key={plan.id} className="px-5 py-3 text-slate-200">
+                  <td key={plan.id} className="px-5 py-3 text-slate-900">
                     {formatNumber(plan.creditsPerCycle)}
                   </td>
                 ))}
               </tr>
-              <tr className="border-b border-white/6">
-                <td className="px-5 py-3 text-slate-300">成员数</td>
+              <tr className="border-b border-slate-100">
+                <td className="px-5 py-3 text-slate-600">成员数</td>
                 {plans.map((plan) => (
-                  <td key={plan.id} className="px-5 py-3 text-slate-200">
+                  <td key={plan.id} className="px-5 py-3 text-slate-900">
                     {plan.maxMembers}
                   </td>
                 ))}
               </tr>
-              <tr className="border-b border-white/6">
-                <td className="px-5 py-3 text-slate-300">月付价格</td>
+              <tr className="border-b border-slate-100">
+                <td className="px-5 py-3 text-slate-600">月付价格</td>
                 {plans.map((plan) => (
-                  <td key={plan.id} className="px-5 py-3 text-slate-200">
+                  <td key={plan.id} className="px-5 py-3 text-slate-900">
                     {plan.priceMonthly === 0 ? '免费' : `¥${formatCny(plan.priceMonthly)}`}
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="px-5 py-3 text-slate-300">年付价格</td>
+                <td className="px-5 py-3 text-slate-600">年付价格</td>
                 {plans.map((plan) => (
-                  <td key={plan.id} className="px-5 py-3 text-slate-200">
+                  <td key={plan.id} className="px-5 py-3 text-slate-900">
                     {plan.priceYearly === 0 ? '免费' : `¥${formatCny(plan.priceYearly)}`}
                   </td>
                 ))}
@@ -251,7 +251,7 @@ function Check() {
   return (
     <svg
       viewBox="0 0 20 20"
-      className="mt-0.5 h-4 w-4 shrink-0 text-mint-400"
+      className="mt-0.5 h-4 w-4 shrink-0 text-mint-600"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"

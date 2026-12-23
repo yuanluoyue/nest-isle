@@ -43,7 +43,7 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">欢迎回来</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             {user?.nickname || user?.username || '朋友'}
           </h1>
         </div>
@@ -51,7 +51,7 @@ export function DashboardPage() {
       </div>
 
       {billing.error ? (
-        <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
           订阅信息加载失败：{billing.error}
         </p>
       ) : null}
@@ -64,28 +64,28 @@ export function DashboardPage() {
 
         {/* 账号 */}
         <Card>
-          <p className="text-sm text-slate-400">账号</p>
+          <p className="text-sm text-slate-500">账号</p>
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">用户名</dt>
-              <dd className="truncate text-slate-200">{user?.username ?? '—'}</dd>
+              <dd className="truncate text-slate-800">{user?.username ?? '—'}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">邮箱</dt>
-              <dd className="truncate text-slate-200">{user?.email || '未绑定'}</dd>
+              <dd className="truncate text-slate-800">{user?.email || '未绑定'}</dd>
             </div>
           </dl>
 
           <div className="mt-6 space-y-2">
             <Link
               to="/settings"
-              className="flex h-10 items-center justify-center rounded-xl border border-white/12 text-sm text-slate-200 transition hover:bg-white/5"
+              className="flex h-10 items-center justify-center rounded-xl border border-slate-300 bg-white text-sm text-slate-700 transition hover:bg-slate-50"
             >
               编辑资料与订阅
             </Link>
             <Link
               to="/pricing"
-              className="flex h-10 items-center justify-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-sm font-medium text-white transition hover:from-brand-400 hover:to-brand-500"
+              className="flex h-10 items-center justify-center rounded-xl bg-gradient-to-b from-brand-500 to-brand-600 text-sm font-medium text-white transition hover:brightness-110"
             >
               升级套餐
             </Link>

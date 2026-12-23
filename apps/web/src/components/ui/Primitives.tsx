@@ -32,9 +32,9 @@ export function Badge({
   tone?: 'brand' | 'mint' | 'muted';
 }) {
   const tones = {
-    brand: 'border-brand-500/30 bg-brand-500/10 text-brand-400',
-    mint: 'border-mint-400/30 bg-mint-400/10 text-mint-400',
-    muted: 'border-white/10 bg-white/5 text-slate-400',
+    brand: 'border-brand-500/30 bg-brand-500/10 text-brand-600',
+    mint: 'border-mint-600/30 bg-mint-600/10 text-mint-600',
+    muted: 'border-slate-200 bg-slate-100 text-slate-600',
   } as const;
   return (
     <span
@@ -58,12 +58,12 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-baseline justify-between text-sm text-slate-300">
+      <span className="mb-1.5 flex items-baseline justify-between text-sm text-slate-700">
         {label}
         {hint ? <span className="text-xs text-slate-500">{hint}</span> : null}
       </span>
       {children}
-      {error ? <span className="mt-1 block text-xs text-rose-400">{error}</span> : null}
+      {error ? <span className="mt-1 block text-xs text-rose-600">{error}</span> : null}
     </label>
   );
 }
@@ -72,11 +72,11 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={`h-11 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-[15px] text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/60 focus:bg-white/[0.05] focus:ring-4 focus:ring-brand-500/10 ${props.className ?? ''}`}
+      className={`h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-[15px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${props.className ?? ''}`}
     />
   );
 }
 
 export function Divider({ className = '' }: { className?: string }) {
-  return <div className={`h-px w-full bg-white/8 ${className}`} />;
+  return <div className={`h-px w-full bg-slate-200 ${className}`} />;
 }

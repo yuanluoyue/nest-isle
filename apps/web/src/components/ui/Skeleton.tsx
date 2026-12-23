@@ -1,13 +1,13 @@
 /**
  * 骨架屏基础块。
- * 用低透明度白 + animate-pulse，在 dark 主题下比转圈更能减少布局跳动：
+ * 用浅灰底 + animate-pulse，比转圈更能减少布局跳动：
  * 骨架的尺寸就是真实内容的尺寸，加载完成时不会「抖一下」。
  */
 export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={`animate-pulse rounded-lg bg-white/8 ${className}`}
+      className={`animate-pulse rounded-lg bg-slate-200/70 ${className}`}
     />
   );
 }

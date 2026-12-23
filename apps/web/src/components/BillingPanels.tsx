@@ -76,9 +76,9 @@ export function PlanSummaryCard({
     <Card>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-400">当前套餐</p>
+          <p className="text-sm text-slate-500">当前套餐</p>
           <p className="mt-1 flex items-baseline gap-2">
-            <span className="text-xl font-semibold text-white">
+            <span className="text-xl font-semibold text-slate-900">
               {plan?.name ?? '免费版'}
             </span>
             {plan && plan.priceMonthly > 0 ? (
@@ -98,7 +98,7 @@ export function PlanSummaryCard({
         </div>
         <Link
           to="/pricing"
-          className="shrink-0 rounded-lg border border-white/12 px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/5"
+          className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 transition hover:bg-slate-50"
         >
           {plan && plan.priceMonthly > 0 ? '变更套餐' : '升级套餐'}
         </Link>
@@ -107,20 +107,20 @@ export function PlanSummaryCard({
       <Divider className="my-5" />
 
       <div className="flex items-baseline justify-between text-sm">
-        <span className="text-slate-400">可用额度</span>
-        <span className="text-slate-200">
+        <span className="text-slate-500">可用额度</span>
+        <span className="text-slate-900">
           {balance.toLocaleString('zh-CN')}
           {quota > 0 ? (
-            <span className="text-slate-500">
+            <span className="text-slate-400">
               {' '}
               / {quota.toLocaleString('zh-CN')}
             </span>
           ) : null}
         </span>
       </div>
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/8">
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-brand-500 to-mint-400 transition-all duration-500"
+          className="h-full rounded-full bg-gradient-to-r from-brand-500 to-mint-500 transition-all duration-500"
           style={{ width: `${Math.round(ratio * 100)}%` }}
         />
       </div>
@@ -148,7 +148,7 @@ export function CreditHistoryCard({ compact = false }: { compact?: boolean }) {
   return (
     <Card>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-400">额度流水</p>
+        <p className="text-sm text-slate-500">额度流水</p>
         {loading ? (
           <span className="text-xs text-slate-500">加载中…</span>
         ) : null}
@@ -157,11 +157,11 @@ export function CreditHistoryCard({ compact = false }: { compact?: boolean }) {
       {!loading && list.length === 0 ? (
         <p className="mt-4 text-sm text-slate-500">暂无记录</p>
       ) : (
-        <ul className="mt-4 divide-y divide-white/6">
+        <ul className="mt-4 divide-y divide-slate-100">
           {list.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm text-slate-200">
+                <p className="truncate text-sm text-slate-800">
                   {item.remark || CREDIT_TYPE[item.type] || item.type}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -171,7 +171,7 @@ export function CreditHistoryCard({ compact = false }: { compact?: boolean }) {
               </div>
               <span
                 className={`shrink-0 text-sm font-medium ${
-                  item.amount >= 0 ? 'text-mint-400' : 'text-slate-300'
+                  item.amount >= 0 ? 'text-mint-600' : 'text-slate-600'
                 }`}
               >
                 {item.amount >= 0 ? '+' : ''}
@@ -204,14 +204,14 @@ export function OrdersCard() {
 
   return (
     <Card>
-      <p className="text-sm text-slate-400">订单</p>
+      <p className="text-sm text-slate-500">订单</p>
 
       {loading ? (
         <p className="mt-4 text-sm text-slate-500">加载中…</p>
       ) : orders.length === 0 ? (
         <p className="mt-4 text-sm text-slate-500">暂无订单</p>
       ) : (
-        <ul className="mt-4 divide-y divide-white/6">
+        <ul className="mt-4 divide-y divide-slate-100">
           {orders.map((order) => {
             const status = ORDER_STATUS[order.status] ?? {
               text: '未知',
@@ -220,7 +220,7 @@ export function OrdersCard() {
             return (
               <li key={order.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-xs text-slate-300">
+                  <p className="truncate font-mono text-xs text-slate-700">
                     {order.orderNo}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
@@ -229,7 +229,7 @@ export function OrdersCard() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
-                  <span className="text-sm text-slate-200">
+                  <span className="text-sm text-slate-900">
                     ¥{formatCny(order.amount)}
                   </span>
                   <Badge tone={status.tone}>{status.text}</Badge>
@@ -283,7 +283,7 @@ export function AffiliateCard() {
   return (
     <Card>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-slate-400">推广计划</p>
+        <p className="text-sm text-slate-500">推广计划</p>
         {stats ? (
           <span className="text-xs text-slate-500">
             佣金 {(stats.commissionRate / 100).toFixed(0)}%
@@ -308,14 +308,14 @@ export function AffiliateCard() {
             <Stat label="已结算" value={`¥${formatCny(stats.totalSettled)}`} />
           </div>
 
-          <div className="mt-5 rounded-xl border border-white/8 bg-white/[0.02] p-4">
+          <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs text-slate-500">你的推广码</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <code className="rounded-lg bg-black/40 px-3 py-1.5 font-mono text-sm tracking-wider text-brand-300">
+              <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-sm tracking-wider text-brand-700 ring-1 ring-slate-200">
                 {stats.code}
               </code>
               <button
-                className="text-xs text-slate-400 underline-offset-2 hover:text-white hover:underline"
+                className="text-xs text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline"
                 onClick={() => void copy(stats.code, 'code')}
               >
                 {copied === 'code' ? '已复制' : '复制推广码'}
@@ -324,11 +324,11 @@ export function AffiliateCard() {
 
             <p className="mt-4 text-xs text-slate-500">推广链接</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <code className="max-w-full truncate rounded-lg bg-black/40 px-3 py-1.5 font-mono text-xs text-slate-300">
+              <code className="max-w-full truncate rounded-lg bg-white px-3 py-1.5 font-mono text-xs text-slate-600 ring-1 ring-slate-200">
                 {link}
               </code>
               <button
-                className="text-xs text-slate-400 underline-offset-2 hover:text-white hover:underline"
+                className="text-xs text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline"
                 onClick={() => void copy(link, 'link')}
               >
                 {copied === 'link' ? '已复制' : '复制链接'}
@@ -341,18 +341,18 @@ export function AffiliateCard() {
             {stats.recent.length === 0 ? (
               <p className="mt-2 text-sm text-slate-500">暂无佣金记录</p>
             ) : (
-              <ul className="mt-2 divide-y divide-white/6">
+              <ul className="mt-2 divide-y divide-slate-100">
                 {stats.recent.map((item) => (
                   <li
                     key={item.id}
                     className="flex items-center justify-between gap-3 py-2.5 text-sm"
                   >
-                    <span className="text-slate-400">
+                    <span className="text-slate-600">
                       {formatDate(item.createdAt)} · 订单 ¥
                       {formatCny(item.orderAmount)}
                     </span>
                     <span className="flex items-center gap-3">
-                      <span className="text-mint-400">¥{formatCny(item.amount)}</span>
+                      <span className="text-mint-600">¥{formatCny(item.amount)}</span>
                       <span className="text-xs text-slate-500">
                         {COMMISSION_STATUS[item.status] ?? '未知'}
                       </span>
@@ -370,9 +370,9 @@ export function AffiliateCard() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3">
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
       <p className="text-[11px] text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-medium text-slate-100">{value}</p>
+      <p className="mt-1 text-lg font-medium text-slate-900">{value}</p>
     </div>
   );
 }

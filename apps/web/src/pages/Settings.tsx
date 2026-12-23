@@ -58,7 +58,7 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-white">账户设置</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">账户设置</h1>
 
       <Card>
         <form onSubmit={save} className="space-y-5">
@@ -88,8 +88,8 @@ export function SettingsPage() {
             <div
               className={`rounded-xl border px-3.5 py-2.5 text-sm ${
                 message.type === 'ok'
-                  ? 'border-mint-400/30 bg-mint-400/10 text-mint-400'
-                  : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                  ? 'border-mint-600/30 bg-mint-600/10 text-mint-600'
+                  : 'border-rose-200 bg-rose-50 text-rose-600'
               }`}
             >
               {message.text}

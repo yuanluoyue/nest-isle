@@ -28,7 +28,7 @@ export function Logo({ className = '' }: { className?: string }) {
           {initial}
         </span>
       )}
-      <span className="text-[15px] font-semibold tracking-tight text-white">
+      <span className="text-[15px] font-semibold tracking-tight text-slate-900">
         {orgName}
       </span>
     </Link>
@@ -47,7 +47,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/6 bg-ink-950/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <div className="flex items-center gap-8">
           <Logo />
@@ -59,7 +59,7 @@ export function SiteHeader() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className="rounded-lg px-3 py-2 text-sm text-slate-400 transition-colors hover:text-white"
+                    className="rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
                   >
                     {item.label}
                   </Link>
@@ -72,7 +72,9 @@ export function SiteHeader() {
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     `rounded-lg px-3 py-2 text-sm transition-colors ${
-                      isActive ? 'text-white' : 'text-slate-400 hover:text-white'
+                      isActive
+                        ? 'font-medium text-slate-900'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`
                   }
                 >
@@ -101,7 +103,7 @@ export function SiteHeader() {
           <button
             type="button"
             aria-label="菜单"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/5 hover:text-white md:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 md:hidden"
             onClick={() => setMenuOpen((value) => !value)}
           >
             <svg
@@ -121,13 +123,13 @@ export function SiteHeader() {
         </div>
       </div>
       {menuOpen ? (
-        <nav className="border-t border-white/6 px-6 py-2 md:hidden">
+        <nav className="border-t border-slate-200 px-6 py-2 md:hidden">
           {navItems.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               onClick={() => setMenuOpen(false)}
-              className="block rounded-lg px-2 py-2.5 text-sm text-slate-300 transition-colors hover:text-white"
+              className="block rounded-lg px-2 py-2.5 text-sm text-slate-700 transition-colors hover:text-slate-900"
             >
               {item.label}
             </Link>
@@ -144,7 +146,7 @@ export function SiteFooter() {
   const contactEmail = profile?.contactEmail || BRAND.email;
 
   return (
-    <footer className="border-t border-white/6 bg-ink-950">
+    <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-3">
           <Logo />
@@ -162,23 +164,23 @@ export function SiteFooter() {
         />
 
         <div className="space-y-3 text-sm">
-          <p className="font-medium text-white">联系我们</p>
+          <p className="font-medium text-slate-900">联系我们</p>
           <a
             href={`mailto:${contactEmail}`}
-            className="block text-slate-500 transition hover:text-slate-300"
+            className="block text-slate-500 transition hover:text-slate-900"
           >
             {contactEmail}
           </a>
           <a
             href={BRAND.github}
-            className="block text-slate-500 transition hover:text-slate-300"
+            className="block text-slate-500 transition hover:text-slate-900"
           >
             GitHub
           </a>
         </div>
       </div>
 
-      <div className="border-t border-white/6">
+      <div className="border-t border-slate-200">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>
             © {new Date().getFullYear()} {orgName}
@@ -199,12 +201,12 @@ function FooterColumn({
 }) {
   return (
     <div className="space-y-3 text-sm">
-      <p className="font-medium text-white">{title}</p>
+      <p className="font-medium text-slate-900">{title}</p>
       {links.map((link) => (
         <Link
           key={link.label}
           to={link.to}
-          className="block text-slate-500 transition hover:text-slate-300"
+          className="block text-slate-500 transition hover:text-slate-900"
         >
           {link.label}
         </Link>

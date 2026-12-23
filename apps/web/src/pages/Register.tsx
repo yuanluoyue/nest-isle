@@ -76,7 +76,7 @@ export function RegisterPage() {
       footer={
         <>
           已有账号？{' '}
-          <Link to="/login" className="text-brand-400 hover:underline">
+          <Link to="/login" className="text-brand-600 hover:underline">
             直接登录
           </Link>
         </>
@@ -84,14 +84,14 @@ export function RegisterPage() {
     >
       <form onSubmit={submit} className="space-y-4">
         {affiliateCode ? (
-          <div className="rounded-xl border border-brand-500/30 bg-brand-500/10 px-3.5 py-2.5 text-xs text-brand-200">
+          <div className="rounded-xl border border-brand-500/30 bg-brand-500/10 px-3.5 py-2.5 text-xs text-brand-700">
             邀请码 <code className="font-mono">{affiliateCode}</code> 已生效
           </div>
         ) : null}
 
         {pendingPlan ? (
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-slate-300">
-            已选套餐 <span className="font-medium text-white">{pendingPlanName}</span>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+            已选套餐 <span className="font-medium text-slate-900">{pendingPlanName}</span>
           </div>
         ) : null}
 
@@ -138,7 +138,7 @@ export function RegisterPage() {
         </Field>
 
         {error ? (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
             {error}
           </div>
         ) : null}

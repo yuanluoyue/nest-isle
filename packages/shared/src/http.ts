@@ -14,6 +14,17 @@ interface Waiter {
   reject: (error: Error) => void;
 }
 
+/**
+ * 公开认证接口的 401/403 表示凭证或参数错误（如密码错误、注册未开放），
+ * 不是会话过期，不能触发刷新令牌或跳转登录/403，否则登录页会整页刷新。
+ */
+const PUBLIC_AUTH_PATTERN =
+  /\/auth\/(login|register|refresh|captcha|password\/forgot|password\/reset|email\/verify)/;
+
+function isPublicAuthRequest(url?: string): boolean {
+  return !!url && PUBLIC_AUTH_PATTERN.test(url);
+}
+
 export interface ApiHttpClientOptions {
   baseURL?: string;
   timeout?: number;
@@ -81,8 +92,9 @@ export function createApiHttpClient(
       const status = error.response?.status;
       const expiredMessage =
         options.authExpiredMessage ?? '登录已过期，请重新登录';
+      const skipAuthHandling = isPublicAuthRequest(original?.url);
 
-      if (status === 401 && original && !original._retry) {
+      if (status === 401 && original && !original._retry && !skipAuthHandling) {
         const refreshToken = options.getRefreshToken();
         if (!refreshToken) {
           options.clearAuth();
@@ -125,7 +137,7 @@ export function createApiHttpClient(
         }
       }
 
-      if (status === 403) options.onForbidden?.();
+      if (status === 403 && !skipAuthHandling) options.onForbidden?.();
 
       const message =
         error.response?.data?.message ?? error.message ?? '网络异常，请稍后重试';

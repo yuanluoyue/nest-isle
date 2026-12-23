@@ -142,6 +142,7 @@ const LoginPage = () => {
       navigate('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败');
+      form.setFieldsValue({ captchaCode: '' });
       refreshCaptcha();
     } finally {
       setLoading(false);
