@@ -27,7 +27,7 @@ const QUICK_LINKS = [
   { to: '/system/menu', title: '菜单管理', desc: '导航与权限点维护', icon: <MenuOutlined /> },
   { to: '/system/dept', title: '部门管理', desc: '组织架构与负责人', icon: <ApartmentOutlined /> },
   { to: '/ops/plan', title: '套餐管理', desc: '定价、额度与上下架', icon: <ShoppingOutlined /> },
-  { to: '/ai/prompt', title: '提示词', desc: 'AI 提示词模板', icon: <RobotOutlined /> },
+  { to: '/ai/config#prompt', title: 'AI 配置', desc: '模型、供应商、提示词与调试', icon: <RobotOutlined /> },
   { to: '/system/tenant', title: '组织信息', desc: '品牌名称、Logo 与联系方式', icon: <SettingOutlined /> },
   { to: '/monitor/operate-log', title: '操作日志', desc: '敏感操作留痕与审计', icon: <FileTextOutlined /> },
 ];

@@ -57,6 +57,7 @@ export {
   Statistic,
   Switch,
   Table,
+  Tabs,
   Tag,
   theme,
   Tooltip,

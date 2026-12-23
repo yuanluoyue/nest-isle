@@ -29,10 +29,7 @@ const LoginLogPage = React.lazy(() => import('../pages/monitor/login-log'));
 const JobPage = React.lazy(() => import('../pages/monitor/job'));
 const SessionPage = React.lazy(() => import('../pages/monitor/session'));
 const DataChangePage = React.lazy(() => import('../pages/monitor/data-change'));
-const AiProviderPage = React.lazy(() => import('../pages/ai/provider'));
-const AiModelPage = React.lazy(() => import('../pages/ai/model'));
-const AiPlaygroundPage = React.lazy(() => import('../pages/ai/playground'));
-const AiPromptPage = React.lazy(() => import('../pages/ai/prompt'));
+const AiConfigPage = React.lazy(() => import('../pages/ai/config'));
 const AiLogPage = React.lazy(() => import('../pages/ai/log'));
 const PlanPage = React.lazy(() => import('../pages/ops/plan'));
 const FormDesignPage = React.lazy(() => import('../pages/form/design'));
@@ -91,10 +88,12 @@ export const routeObjects: RouteObject[] = [
       {
         path: 'ai',
         children: [
-          { path: 'provider', element: LazyLoad(AiProviderPage) },
-          { path: 'model', element: LazyLoad(AiModelPage) },
-          { path: 'playground', element: LazyLoad(AiPlaygroundPage) },
-          { path: 'prompt', element: LazyLoad(AiPromptPage) },
+          { path: 'config', element: LazyLoad(AiConfigPage) },
+          // 旧入口合并到 AI 配置，保留重定向兼容已收藏的链接
+          { path: 'provider', element: <Navigate to="/ai/config#provider" replace /> },
+          { path: 'model', element: <Navigate to="/ai/config#model" replace /> },
+          { path: 'playground', element: <Navigate to="/ai/config#playground" replace /> },
+          { path: 'prompt', element: <Navigate to="/ai/config#prompt" replace /> },
           { path: 'log', element: LazyLoad(AiLogPage) },
         ],
       },

@@ -923,6 +923,18 @@ html[data-theme='dark'] {
   background: var(--fill);
 }
 
+/* ── 合并页 Tabs（AI 配置等） ─────────────────────────── */
+
+.console-tabs > .ant-tabs-nav {
+  margin-bottom: 12px;
+}
+.console-tabs > .ant-tabs-nav::before {
+  border-bottom-color: var(--border-light);
+}
+.console-tabs .ant-tabs-tab {
+  padding: 10px 4px;
+}
+
 /* ── 工作台快捷入口 ───────────────────────────────────── */
 
 .quick-link-link {

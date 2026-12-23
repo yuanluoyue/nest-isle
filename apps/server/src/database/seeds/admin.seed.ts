@@ -824,45 +824,88 @@ export async function seed() {
     console.log('Created menu: AI 能力');
   }
 
-  // Provider 管理菜单
-  let aiProviderMenu = await db.query.sysMenu.findFirst({
-    where: eq(schema.sysMenu.name, 'Provider 管理'),
+  // AI 配置菜单（合并原 Provider / Model / Playground / Prompt 四个并列入口）
+  let aiConfigMenu = await db.query.sysMenu.findFirst({
+    where: eq(schema.sysMenu.path, '/ai/config'),
   });
-  if (!aiProviderMenu) {
+  if (!aiConfigMenu) {
     const [created] = await db
       .insert(schema.sysMenu)
       .values({
         parentId: aiMenu.id,
-        name: 'Provider 管理',
+        name: 'AI 配置',
         type: 1,
-        path: '/ai/provider',
-        component: 'ai/provider',
-        permission: 'ai:provider:list',
+        path: '/ai/config',
+        component: 'ai/config',
+        permission: 'ai:config:view',
         icon: 'ApiOutlined',
         sort: 1,
         visible: 0,
         status: 0,
       })
       .returning();
-    aiProviderMenu = created;
-    console.log('Created menu: Provider 管理');
+    aiConfigMenu = created;
+    console.log('Created menu: AI 配置');
   }
 
-  // Provider 管理按钮权限
-  const aiProviderButtons = [
-    { name: 'Provider 新增', permission: 'ai:provider:create', sort: 1 },
-    { name: 'Provider 编辑', permission: 'ai:provider:update', sort: 2 },
-    { name: 'Provider 删除', permission: 'ai:provider:delete', sort: 3 },
-    { name: '测试连接', permission: 'ai:provider:test', sort: 4 },
+  // 老库里的四个旧入口收成「AI 配置」下的按钮级权限：
+  // 保留原来挂在菜单上的权限标识与角色绑定，侧边栏不再展示（type=2 不进菜单树）。
+  const legacyAiMenus = await db.query.sysMenu.findMany({
+    where: (t, { and, inArray }) =>
+      and(
+        inArray(t.path, ['/ai/provider', '/ai/model', '/ai/playground', '/ai/prompt']),
+        eq(t.type, 1),
+      ),
+  });
+  const legacyAiNames: Record<string, string> = {
+    'ai:provider:list': 'Provider 查看',
+    'ai:model:list': 'Model 查看',
+    'ai:prompt:list': 'Prompt 查看',
+    'ai:playground:view': '调试台使用',
+  };
+  for (const legacy of legacyAiMenus) {
+    await db
+      .update(schema.sysMenu)
+      .set({
+        parentId: aiConfigMenu.id,
+        name: legacyAiNames[legacy.permission ?? ''] ?? legacy.name,
+        type: 2,
+        path: null,
+        component: null,
+        icon: null,
+        sort: 90,
+        visible: 0,
+        status: 0,
+      })
+      .where(eq(schema.sysMenu.id, legacy.id));
+    console.log(`Merged AI menu into button: ${legacy.name}`);
+  }
+
+  // AI 配置下的按钮权限（fresh DB 直接建；老库把原按钮挂到 AI 配置下）
+  const aiButtons = [
+    { name: 'Provider 查看', permission: 'ai:provider:list', sort: 1 },
+    { name: 'Provider 新增', permission: 'ai:provider:create', sort: 2 },
+    { name: 'Provider 编辑', permission: 'ai:provider:update', sort: 3 },
+    { name: 'Provider 删除', permission: 'ai:provider:delete', sort: 4 },
+    { name: '测试连接', permission: 'ai:provider:test', sort: 5 },
+    { name: 'Model 查看', permission: 'ai:model:list', sort: 11 },
+    { name: 'Model 新增', permission: 'ai:model:create', sort: 12 },
+    { name: 'Model 编辑', permission: 'ai:model:update', sort: 13 },
+    { name: 'Model 删除', permission: 'ai:model:delete', sort: 14 },
+    { name: 'Prompt 查看', permission: 'ai:prompt:list', sort: 21 },
+    { name: 'Prompt 新增', permission: 'ai:prompt:create', sort: 22 },
+    { name: 'Prompt 编辑', permission: 'ai:prompt:update', sort: 23 },
+    { name: 'Prompt 删除', permission: 'ai:prompt:delete', sort: 24 },
+    { name: '调试台使用', permission: 'ai:playground:view', sort: 31 },
   ];
 
-  for (const btn of aiProviderButtons) {
+  for (const btn of aiButtons) {
     const existing = await db.query.sysMenu.findFirst({
       where: eq(schema.sysMenu.permission, btn.permission),
     });
     if (!existing) {
       await db.insert(schema.sysMenu).values({
-        parentId: aiProviderMenu.id,
+        parentId: aiConfigMenu.id,
         name: btn.name,
         type: 2,
         permission: btn.permission,
@@ -871,128 +914,11 @@ export async function seed() {
         status: 0,
       });
       console.log(`Created button: ${btn.name}`);
-    }
-  }
-
-  // Model 管理菜单
-  let aiModelMenu = await db.query.sysMenu.findFirst({
-    where: eq(schema.sysMenu.name, 'Model 管理'),
-  });
-  if (!aiModelMenu) {
-    const [created] = await db
-      .insert(schema.sysMenu)
-      .values({
-        parentId: aiMenu.id,
-        name: 'Model 管理',
-        type: 1,
-        path: '/ai/model',
-        component: 'ai/model',
-        permission: 'ai:model:list',
-        icon: 'ExperimentOutlined',
-        sort: 2,
-        visible: 0,
-        status: 0,
-      })
-      .returning();
-    aiModelMenu = created;
-    console.log('Created menu: Model 管理');
-  }
-
-  // Model 管理按钮权限
-  const aiModelButtons = [
-    { name: 'Model 新增', permission: 'ai:model:create', sort: 1 },
-    { name: 'Model 编辑', permission: 'ai:model:update', sort: 2 },
-    { name: 'Model 删除', permission: 'ai:model:delete', sort: 3 },
-  ];
-
-  for (const btn of aiModelButtons) {
-    const existing = await db.query.sysMenu.findFirst({
-      where: eq(schema.sysMenu.permission, btn.permission),
-    });
-    if (!existing) {
-      await db.insert(schema.sysMenu).values({
-        parentId: aiModelMenu.id,
-        name: btn.name,
-        type: 2,
-        permission: btn.permission,
-        sort: btn.sort,
-        visible: 0,
-        status: 0,
-      });
-      console.log(`Created button: ${btn.name}`);
-    }
-  }
-
-  // Playground 菜单
-  let aiPlaygroundMenu = await db.query.sysMenu.findFirst({
-    where: eq(schema.sysMenu.name, 'Playground'),
-  });
-  if (!aiPlaygroundMenu) {
-    const [created] = await db
-      .insert(schema.sysMenu)
-      .values({
-        parentId: aiMenu.id,
-        name: 'Playground',
-        type: 1,
-        path: '/ai/playground',
-        component: 'ai/playground',
-        permission: 'ai:playground:view',
-        icon: 'CodeOutlined',
-        sort: 3,
-        visible: 0,
-        status: 0,
-      })
-      .returning();
-    aiPlaygroundMenu = created;
-    console.log('Created menu: Playground');
-  }
-
-  // Prompt 管理菜单
-  let aiPromptMenu = await db.query.sysMenu.findFirst({
-    where: eq(schema.sysMenu.name, 'Prompt 管理'),
-  });
-  if (!aiPromptMenu) {
-    const [created] = await db
-      .insert(schema.sysMenu)
-      .values({
-        parentId: aiMenu.id,
-        name: 'Prompt 管理',
-        type: 1,
-        path: '/ai/prompt',
-        component: 'ai/prompt',
-        permission: 'ai:prompt:list',
-        icon: 'FormOutlined',
-        sort: 4,
-        visible: 0,
-        status: 0,
-      })
-      .returning();
-    aiPromptMenu = created;
-    console.log('Created menu: Prompt 管理');
-  }
-
-  // Prompt 管理按钮权限
-  const aiPromptButtons = [
-    { name: 'Prompt 新增', permission: 'ai:prompt:create', sort: 1 },
-    { name: 'Prompt 编辑', permission: 'ai:prompt:update', sort: 2 },
-    { name: 'Prompt 删除', permission: 'ai:prompt:delete', sort: 3 },
-  ];
-
-  for (const btn of aiPromptButtons) {
-    const existing = await db.query.sysMenu.findFirst({
-      where: eq(schema.sysMenu.permission, btn.permission),
-    });
-    if (!existing) {
-      await db.insert(schema.sysMenu).values({
-        parentId: aiPromptMenu.id,
-        name: btn.name,
-        type: 2,
-        permission: btn.permission,
-        sort: btn.sort,
-        visible: 0,
-        status: 0,
-      });
-      console.log(`Created button: ${btn.name}`);
+    } else if (existing.parentId !== aiConfigMenu.id) {
+      await db
+        .update(schema.sysMenu)
+        .set({ parentId: aiConfigMenu.id })
+        .where(eq(schema.sysMenu.id, existing.id));
     }
   }
 
@@ -1011,13 +937,18 @@ export async function seed() {
         component: 'ai/log',
         permission: 'ai:log:list',
         icon: 'FileTextOutlined',
-        sort: 5,
+        sort: 2,
         visible: 0,
         status: 0,
       })
       .returning();
     aiLogMenu = created;
     console.log('Created menu: 调用日志');
+  } else if (aiLogMenu.sort !== 2 || aiLogMenu.parentId !== aiMenu.id) {
+    await db
+      .update(schema.sysMenu)
+      .set({ sort: 2, parentId: aiMenu.id })
+      .where(eq(schema.sysMenu.id, aiLogMenu.id));
   }
 
   // 表单管理目录

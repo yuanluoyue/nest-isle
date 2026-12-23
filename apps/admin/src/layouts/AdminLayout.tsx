@@ -55,6 +55,9 @@ const { Header, Content } = Layout;
 // 公共路径，所有登录用户都能访问
 const PUBLIC_PATHS = ['/dashboard', '/profile', '/notification', '/403'];
 
+// 已合并的旧入口：前端直接重定向到 AI 配置，不做菜单权限拦截
+const LEGACY_REDIRECT_PATHS = ['/ai/provider', '/ai/model', '/ai/playground', '/ai/prompt'];
+
 const HOME_VIEW: RecentView = { path: '/dashboard', title: '仪表盘' };
 
 const FALLBACK_TITLES: Record<string, string> = {
@@ -128,6 +131,7 @@ function collectMenuPaths(menus: MenuItem[]): string[] {
 // 判断当前路径是否有权限访问
 function hasMenuPermission(pathname: string, menus: MenuItem[]): boolean {
   if (PUBLIC_PATHS.some((p) => pathname === p)) return true;
+  if (LEGACY_REDIRECT_PATHS.some((p) => pathname === p)) return true;
   const menuPaths = collectMenuPaths(menus);
   return menuPaths.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
