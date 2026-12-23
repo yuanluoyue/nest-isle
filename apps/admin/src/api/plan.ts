@@ -6,6 +6,7 @@ import type {
   CreatePlanParams,
   UpdatePlanParams,
   QueryPlanParams,
+  ClearSeedPlanResult,
 } from '../types/api';
 
 export const getPlanList = (params: QueryPlanParams) =>
@@ -22,3 +23,6 @@ export const updatePlan = (id: string, data: UpdatePlanParams) =>
 
 export const deletePlan = (id: string) =>
   request.delete<any, { deleted: boolean }>(`/billing/admin/plans/${id}`);
+
+export const clearSeedPlans = () =>
+  request.delete<any, ClearSeedPlanResult>('/billing/admin/plans/seed');

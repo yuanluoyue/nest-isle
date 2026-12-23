@@ -1,5 +1,6 @@
 {
   "name": "nest-isle",
+  "sharedPackage": "@nest-isle/shared",
   "title": "Nest Isle",
   "dbName": "nest_isle",
   "storageBucket": "nest-isle",

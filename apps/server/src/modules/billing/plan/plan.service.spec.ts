@@ -261,4 +261,40 @@ describe('PlanService', () => {
       expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: 1 }));
     });
   });
+
+  describe('clearSeedData', () => {
+    it('逐个清理演示套餐，被订阅/订单拦截的收集原因返回', async () => {
+      const { service, db } = createService();
+      db.query.sysPlan.findMany.mockResolvedValue([
+        { id: 'p1', code: 'free', name: '免费版' },
+        { id: 'p2', code: 'pro', name: '专业版' },
+      ]);
+      const removeSpy = jest
+        .spyOn(service, 'remove')
+        .mockResolvedValueOnce({ deleted: true })
+        .mockRejectedValueOnce(new Error('还有 1 个生效中的订阅'));
+
+      await expect(service.clearSeedData()).resolves.toEqual({
+        deleted: 1,
+        skipped: [
+          {
+            code: 'pro',
+            name: '专业版',
+            reason: '还有 1 个生效中的订阅',
+          },
+        ],
+      });
+      expect(removeSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('没有演示套餐时返回 0', async () => {
+      const { service, db } = createService();
+      db.query.sysPlan.findMany.mockResolvedValue([]);
+
+      await expect(service.clearSeedData()).resolves.toEqual({
+        deleted: 0,
+        skipped: [],
+      });
+    });
+  });
 });

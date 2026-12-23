@@ -12,11 +12,24 @@ import {
   InputNumber,
   Badge,
   Switch,
+  Tag,
+  Popconfirm,
 } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import {
+  PlusOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  ClearOutlined,
+} from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { AiPromptItem, QueryAiPromptParams, CreateAiPromptParams, UpdateAiPromptParams } from '../../../types/api';
-import { getPromptList, createPrompt, updatePrompt, deletePrompt } from '../../../api/ai-prompt';
+import {
+  getPromptList,
+  createPrompt,
+  updatePrompt,
+  deletePrompt,
+  clearSeedPrompts,
+} from '../../../api/ai-prompt';
 import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
@@ -26,6 +39,7 @@ const PromptPage = () => {
   const [data, setData] = useState<AiPromptItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [query, setQuery] = useListQuery<QueryAiPromptParams>(
     { page: 1, pageSize: 10 },
     { numbers: ['enabled'] },
@@ -104,6 +118,19 @@ const PromptPage = () => {
     }
   };
 
+  const handleClearSeed = async () => {
+    setClearing(true);
+    try {
+      const res = await clearSeedPrompts();
+      message.success(`已清理 ${res.deleted} 个演示 Prompt`);
+      fetchData();
+    } catch {
+      // 拦截器已提示
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       await deletePrompt(id);
@@ -116,7 +143,17 @@ const PromptPage = () => {
 
   const columns: ColumnsType<AiPromptItem> = [
     { title: '编码', dataIndex: 'code', width: 160 },
-    { title: '名称', dataIndex: 'name', width: 160 },
+    {
+      title: '名称',
+      dataIndex: 'name',
+      width: 220,
+      render: (_, record) => (
+        <Space size={6}>
+          <span>{record.name}</span>
+          {record.seedKey ? <Tag color="gold">演示数据</Tag> : null}
+        </Space>
+      ),
+    },
     { title: '版本', dataIndex: 'version', width: 80 },
     {
       title: '启用',
@@ -201,7 +238,18 @@ const PromptPage = () => {
         onPageChange={(page, pageSize) => setQuery((prev) => ({ ...prev, page, pageSize }))}
         onRefresh={fetchData}
         toolbar={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
+          <Space>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button>
+            <Popconfirm
+              title="清理演示 Prompt？"
+              description="会删除所有 seed 写入的 Prompt，业务自建的不受影响"
+              onConfirm={handleClearSeed}
+            >
+              <Button danger icon={<ClearOutlined />} loading={clearing}>
+                清理演示数据
+              </Button>
+            </Popconfirm>
+          </Space>
         }
       />
 

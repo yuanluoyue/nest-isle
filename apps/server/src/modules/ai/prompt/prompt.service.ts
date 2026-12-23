@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq, and, ilike, desc, SQL, count } from 'drizzle-orm';
+import { eq, and, ilike, desc, isNotNull, SQL, count } from 'drizzle-orm';
 import { sysAiPrompt } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { CreatePromptDto } from './dto/create-prompt.dto';
@@ -103,5 +103,15 @@ export class PromptService {
   async remove(id: string) {
     await this.findOne(id);
     await this.db.delete(sysAiPrompt).where(eq(sysAiPrompt.id, id));
+  }
+
+  /** 清理 seed 写入的演示 Prompt，业务自建的 Prompt（seedKey 为空）不受影响 */
+  async clearSeedData() {
+    const seeds = await this.db.query.sysAiPrompt.findMany({
+      where: isNotNull(sysAiPrompt.seedKey),
+    });
+    if (seeds.length === 0) return { deleted: 0 };
+    await this.db.delete(sysAiPrompt).where(isNotNull(sysAiPrompt.seedKey));
+    return { deleted: seeds.length };
   }
 }

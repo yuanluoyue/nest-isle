@@ -62,6 +62,16 @@ export class PlanController {
     return this.planService.update(id, dto);
   }
 
+  @Delete('seed')
+  @ApiOperation({
+    summary: '清理 seed 写入的演示套餐（有订阅/订单的会跳过并返回原因）',
+  })
+  @OperateLog({ module: '套餐管理', action: '清理演示套餐' })
+  @RequirePermission('billing:plan:delete')
+  clearSeedData() {
+    return this.planService.clearSeedData();
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: '删除套餐（有订单引用时拒绝，请改为下架）' })
   @OperateLog({ module: '套餐管理', action: '删除套餐' })

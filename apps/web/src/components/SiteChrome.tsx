@@ -1,17 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BRAND } from '@/lib/config';
+import { getOrgName, useTenantStore } from '@/lib/tenant';
 import { useIsAuthed } from '@/stores/auth';
 import { ButtonLink } from './ui/Button';
 
 export function Logo({ className = '' }: { className?: string }) {
+  const profile = useTenantStore((s) => s.profile);
+  const fetchProfile = useTenantStore((s) => s.fetch);
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
+
+  const orgName = getOrgName(profile);
+  const initial = Array.from(orgName)[0]?.toUpperCase() ?? 'A';
+
   return (
     <Link to="/" className={`flex items-center gap-2.5 ${className}`}>
-      <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">
-        N
-      </span>
+      {profile?.logo ? (
+        <img
+          src={profile.logo}
+          alt={orgName}
+          className="h-8 w-8 rounded-lg object-cover"
+        />
+      ) : (
+        <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">
+          {initial}
+        </span>
+      )}
       <span className="text-[15px] font-semibold tracking-tight text-white">
-        {BRAND.name}
+        {orgName}
       </span>
     </Link>
   );
@@ -121,6 +139,10 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const profile = useTenantStore((s) => s.profile);
+  const orgName = getOrgName(profile);
+  const contactEmail = profile?.contactEmail || BRAND.email;
+
   return (
     <footer className="border-t border-white/6 bg-ink-950">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-3">
@@ -142,10 +164,10 @@ export function SiteFooter() {
         <div className="space-y-3 text-sm">
           <p className="font-medium text-white">联系我们</p>
           <a
-            href={`mailto:${BRAND.email}`}
+            href={`mailto:${contactEmail}`}
             className="block text-slate-500 transition hover:text-slate-300"
           >
-            {BRAND.email}
+            {contactEmail}
           </a>
           <a
             href={BRAND.github}
@@ -159,7 +181,7 @@ export function SiteFooter() {
       <div className="border-t border-white/6">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>
-            © {new Date().getFullYear()} {BRAND.name}
+            © {new Date().getFullYear()} {orgName}
           </span>
           <span>NestJS · React · PostgreSQL</span>
         </div>

@@ -22,6 +22,7 @@ const cfg = JSON.parse(
 
 const REQUIRED_KEYS = [
   'name',
+  'sharedPackage',
   'title',
   'dbName',
   'storageBucket',
@@ -59,6 +60,18 @@ const htmlEscape = (value) =>
     .replace(/>/g, '&gt;');
 
 const targets = new Map();
+
+// 同步前记录旧值：用于把 README 目录树、共享包引用等从旧名字改成新名字
+const oldProjectName = JSON.parse(
+  fs.readFileSync(path.join(root, 'package.json'), 'utf8'),
+).name;
+const oldSharedPackage = JSON.parse(
+  fs.readFileSync(path.join(root, 'packages/shared/package.json'), 'utf8'),
+).name;
+const oldIdentityPath = path.join(root, 'apps/server/src/config/app.identity.ts');
+const oldTitle = fs.existsSync(oldIdentityPath)
+  ? /title:\s*'([^']*)'/.exec(fs.readFileSync(oldIdentityPath, 'utf8'))?.[1]
+  : undefined;
 
 function setContent(relPath, content) {
   targets.set(relPath, content);
@@ -143,6 +156,52 @@ transform('package.json', (content) =>
     'package.json name',
   ),
 );
+
+transform('packages/shared/package.json', (content) =>
+  mustReplace(
+    content,
+    /("name":\s*")[^"]+(")/,
+    `$1${cfg.sharedPackage}$2`,
+    'shared package name',
+  ),
+);
+
+for (const file of ['apps/admin/package.json', 'apps/web/package.json']) {
+  transform(file, (content) => {
+    if (oldSharedPackage === cfg.sharedPackage) return content;
+    if (!content.includes(oldSharedPackage)) {
+      throw new Error(`同步失败：${file} 未找到依赖 ${oldSharedPackage}`);
+    }
+    return content.replaceAll(oldSharedPackage, cfg.sharedPackage);
+  });
+}
+
+/** 把源码里对共享包的旧引用改成新包名 */
+function syncSharedImports(relDir) {
+  const dir = path.join(root, relDir);
+  if (!fs.existsSync(dir)) return;
+  const walk = (current) => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const abs = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+        walk(abs);
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const content = fs.readFileSync(abs, 'utf8');
+        if (oldSharedPackage !== cfg.sharedPackage && content.includes(oldSharedPackage)) {
+          setContent(
+            path.relative(root, abs).split(path.sep).join('/'),
+            content.replaceAll(oldSharedPackage, cfg.sharedPackage),
+          );
+        }
+      }
+    }
+  };
+  walk(dir);
+}
+
+syncSharedImports('apps/admin/src');
+syncSharedImports('apps/web/src');
 
 transform('apps/web/index.html', (content) => {
   let next = mustReplace(
@@ -344,6 +403,9 @@ transform('README.md', (content) => {
     `# ${cfg.title}`,
     'README title',
   );
+  if (oldProjectName && oldProjectName !== cfg.name) {
+    next = next.replaceAll(`${oldProjectName}/`, `${cfg.name}/`);
+  }
   const lines = next.split('\n');
   const index = lines.findIndex((line) =>
     line.includes('| 管理后台 | http://localhost:5173 |'),
@@ -355,6 +417,16 @@ transform('README.md', (content) => {
     `| 管理后台 | http://localhost:5173 | \`${cfg.defaultAdminUsername}\` / \`${cfg.defaultAdminPassword}\`（上线前务必修改） |`;
   return lines.join('\n');
 });
+
+if (fs.existsSync(path.join(root, 'docs/observability.md'))) {
+  transform('docs/observability.md', (content) => {
+    if (!oldTitle || oldTitle === cfg.title) return content;
+    return content.replaceAll(
+      `${oldTitle} / HTTP Overview`,
+      `${cfg.title} / HTTP Overview`,
+    );
+  });
+}
 
 // ───────────── 校验 / 写入 ─────────────
 

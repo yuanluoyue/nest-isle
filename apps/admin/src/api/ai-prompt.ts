@@ -21,3 +21,6 @@ export const updatePrompt = (id: string, data: UpdateAiPromptParams) =>
 
 export const deletePrompt = (id: string) =>
   request.delete<any, void>(`/ai/prompt/${id}`);
+
+export const clearSeedPrompts = () =>
+  request.delete<any, { deleted: number }>('/ai/prompt/seed');

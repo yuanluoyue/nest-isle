@@ -4,7 +4,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, eq, ilike, isNull, or, SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  eq,
+  ilike,
+  isNotNull,
+  isNull,
+  or,
+  SQL,
+  sql,
+} from 'drizzle-orm';
 import { DatabaseService } from '../../../database/database.service';
 import { sysOrder, sysPlan, sysSubscription } from '../../../database/schema';
 import { CreatePlanDto } from './dto/create-plan.dto';
@@ -196,6 +207,31 @@ export class PlanService {
     });
 
     return { ...updated, activeSubscriptions: current.activeSubscriptions };
+  }
+
+  /**
+   * 清理 seed 写入的演示套餐。
+   * 有生效订阅/历史订单的套餐跳过并返回原因，不影响其余演示套餐清理。
+   */
+  async clearSeedData() {
+    const seedPlans = await this.db.query.sysPlan.findMany({
+      where: and(isNotNull(sysPlan.seedKey), isNull(sysPlan.deletedAt)),
+    });
+    const skipped: Array<{ code: string; name: string; reason: string }> = [];
+    let deleted = 0;
+    for (const plan of seedPlans) {
+      try {
+        await this.remove(plan.id);
+        deleted += 1;
+      } catch (error) {
+        skipped.push({
+          code: plan.code,
+          name: plan.name,
+          reason: error instanceof Error ? error.message : '删除失败',
+        });
+      }
+    }
+    return { deleted, skipped };
   }
 
   /**

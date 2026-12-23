@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BRAND } from '@/lib/config';
+import { getOrgName, useTenantStore } from '@/lib/tenant';
 import { useBilling } from '@/lib/use-billing';
 import { useAuthStore } from '@/stores/auth';
 import { api } from '@/lib/api';
@@ -17,6 +17,8 @@ export function AppLayout() {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
+  const tenantProfile = useTenantStore((s) => s.profile);
+  const orgName = getOrgName(tenantProfile);
   // 顶栏的套餐徽章用真实订阅，不再写死「Free」
   const { data: billing } = useBilling();
 
@@ -107,7 +109,7 @@ export function AppLayout() {
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-6 pb-10 text-xs text-slate-500">
-        {BRAND.name} · {new Date().getFullYear()}
+        {orgName} · {new Date().getFullYear()}
       </footer>
     </div>
   );

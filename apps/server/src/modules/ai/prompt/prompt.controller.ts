@@ -62,6 +62,14 @@ export class PromptController {
     return this.promptService.update(id, dto);
   }
 
+  @Delete('seed')
+  @ApiOperation({ summary: '清理 seed 写入的演示 Prompt' })
+  @OperateLog({ module: 'AI Prompt', action: '清理演示 Prompt' })
+  @RequirePermission('ai:prompt:delete')
+  clearSeedData() {
+    return this.promptService.clearSeedData();
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: '删除 Prompt' })
   @OperateLog({ module: 'AI Prompt', action: '删除' })

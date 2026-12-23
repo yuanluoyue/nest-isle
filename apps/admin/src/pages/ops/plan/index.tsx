@@ -13,6 +13,8 @@ import {
   Badge,
   Typography,
   Alert,
+  Tag,
+  Popconfirm,
 } from 'antd';
 import {
   PlusOutlined,
@@ -20,6 +22,7 @@ import {
   DeleteOutlined,
   CloudUploadOutlined,
   CloudDownloadOutlined,
+  ClearOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type {
@@ -33,6 +36,7 @@ import {
   createPlan,
   updatePlan,
   deletePlan,
+  clearSeedPlans,
 } from '../../../api/plan';
 import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
@@ -51,6 +55,7 @@ const PlanPage = () => {
   const [data, setData] = useState<PlanItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [query, setQuery] = useListQuery<QueryPlanParams>(
     { page: 1, pageSize: 10 },
     { numbers: ['status'] },
@@ -156,6 +161,28 @@ const PlanPage = () => {
     }
   };
 
+  const handleClearSeed = async () => {
+    setClearing(true);
+    try {
+      const res = await clearSeedPlans();
+      message.success(`已清理 ${res.deleted} 个演示套餐`);
+      if (res.skipped.length > 0) {
+        Modal.warning({
+          title: '部分演示套餐未清理',
+          width: 520,
+          content: res.skipped
+            .map((item) => `${item.name}（${item.code}）：${item.reason}`)
+            .join('；'),
+        });
+      }
+      fetchData();
+    } catch {
+      // 拦截器已提示
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     try {
       await deletePlan(id);
@@ -173,7 +200,10 @@ const PlanPage = () => {
       width: 200,
       render: (_, record) => (
         <Space direction="vertical" size={0}>
-          <Typography.Text strong>{record.name}</Typography.Text>
+          <Space size={6}>
+            <Typography.Text strong>{record.name}</Typography.Text>
+            {record.seedKey ? <Tag color="gold">演示数据</Tag> : null}
+          </Space>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {record.code}
           </Typography.Text>
@@ -317,9 +347,24 @@ const PlanPage = () => {
         }
         onRefresh={fetchData}
         toolbar={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            新增套餐
-          </Button>
+          <Space>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+              新增套餐
+            </Button>
+            <Popconfirm
+              title="清理演示套餐？"
+              description="会删除所有 seed 写入的套餐；有生效订阅或历史订单的会跳过"
+              onConfirm={handleClearSeed}
+            >
+              <Button
+                danger
+                icon={<ClearOutlined />}
+                loading={clearing}
+              >
+                清理演示数据
+              </Button>
+            </Popconfirm>
+          </Space>
         }
       />
 

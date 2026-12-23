@@ -744,6 +744,8 @@ export interface AiPromptItem {
   version: number | null;
   enabled: number | null;
   remark: string | null;
+  /** seed 写入的演示数据标记，业务自建为空 */
+  seedKey?: string | null;
 }
 
 export interface AiPromptListResult {
@@ -1027,6 +1029,13 @@ export interface PlanItem {
   updatedAt: string | null;
   /** 当前生效中的订阅数，列表里用来判断能不能删 */
   activeSubscriptions: number;
+  /** seed 写入的演示数据标记，业务自建为空 */
+  seedKey?: string | null;
+}
+
+export interface ClearSeedPlanResult {
+  deleted: number;
+  skipped: Array<{ code: string; name: string; reason: string }>;
 }
 
 export interface PlanListResult {
