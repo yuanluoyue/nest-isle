@@ -2,6 +2,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type CSSProperties,
 } from 'react';
 import { Form, Input, Button, Checkbox, Alert, message, theme } from '../../components/ui';
@@ -91,13 +92,20 @@ const LoginPage = () => {
     void fetchProfile();
   }, [fetchProfile]);
 
+  // StrictMode 下挂载 effect 会跑两次，慢的旧响应若晚到会把图片和 id 一起换掉，
+  // 用户按看到的图输入就会「第一次必错」；用递增序号只接受最后一次请求的结果。
+  const captchaSeq = useRef(0);
   const refreshCaptcha = useCallback(async () => {
+    const seq = ++captchaSeq.current;
     try {
       const data = await getCaptcha();
+      if (seq !== captchaSeq.current) return;
       setCaptchaId(data.captchaId);
       setCaptchaSvg(data.svg);
     } catch {
-      message.error('获取验证码失败');
+      if (seq === captchaSeq.current) {
+        message.error('获取验证码失败');
+      }
     }
   }, []);
 
@@ -120,6 +128,11 @@ const LoginPage = () => {
     remember: boolean;
   }) => {
     setError(null);
+    if (!captchaId) {
+      setError('验证码加载中，请稍候再试');
+      void refreshCaptcha();
+      return;
+    }
     setLoading(true);
     try {
       const result = await login({
