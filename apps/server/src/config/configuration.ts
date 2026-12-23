@@ -1,4 +1,12 @@
-import { APP_NAME, APP_TITLE, DB_NAME, STORAGE_BUCKET } from './app.constants';
+import {
+  APP_NAME,
+  APP_TITLE,
+  DB_NAME,
+  DEFAULT_EMAIL_FROM,
+  DEFAULT_TENANT_CODE,
+  DEFAULT_TENANT_NAME,
+  STORAGE_BUCKET,
+} from './app.constants';
 
 /**
  * 配置分三类，别混：
@@ -140,7 +148,7 @@ export default () => {
     email: {
       // console = 只写日志不发信（开发态）；接真实通道时新增 provider
       provider: str('EMAIL_PROVIDER', 'console'),
-      from: str('EMAIL_FROM', 'no-reply@nest-isle.local'),
+      from: str('EMAIL_FROM', DEFAULT_EMAIL_FROM),
       // 邮件里的链接要指向前端站点，不能是 API 域名
       appUrl: str('APP_PUBLIC_URL', 'http://localhost:5174'),
     },
@@ -176,8 +184,8 @@ export default () => {
      */
     tenant: {
       mode: tenantMode(),
-      code: str('TENANT_CODE', 'default'),
-      name: str('TENANT_NAME', APP_TITLE),
+      code: str('TENANT_CODE', DEFAULT_TENANT_CODE),
+      name: str('TENANT_NAME', DEFAULT_TENANT_NAME),
     },
     observability: {
       mode: observabilityMode(),

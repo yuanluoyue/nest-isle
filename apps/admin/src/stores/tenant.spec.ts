@@ -8,6 +8,7 @@ vi.mock('../api/tenant', () => ({ getTenantProfile }));
 
 import { useTenantStore, getBrandName } from './tenant';
 import type { TenantProfile } from '../types/api';
+import { ADMIN_BRAND_IDENTITY } from '../brand.identity';
 
 describe('useTenantStore', () => {
   beforeEach(() => {
@@ -60,10 +61,9 @@ describe('getBrandName', () => {
     expect(getBrandName({ name: 'Acme' } as TenantProfile)).toBe('Acme');
   });
 
-  it('组织名称为空时回退到构建期变量或默认 Admin', () => {
-    expect(getBrandName(null)).toBe(import.meta.env.VITE_APP_NAME || 'Admin');
-    expect(getBrandName({ name: '' } as TenantProfile)).toBe(
-      import.meta.env.VITE_APP_NAME || 'Admin',
-    );
+  it('组织名称为空时回退到构建期变量或项目默认名', () => {
+    const fallback = import.meta.env.VITE_APP_NAME || ADMIN_BRAND_IDENTITY.name;
+    expect(getBrandName(null)).toBe(fallback);
+    expect(getBrandName({ name: '' } as TenantProfile)).toBe(fallback);
   });
 });

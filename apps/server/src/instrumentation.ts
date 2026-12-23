@@ -1,4 +1,5 @@
 import { loadEnv } from './config/load-env';
+import { APP_NAME } from './config/app.constants';
 
 /**
  * ⚠️ 这个文件必须是 main.ts 的第一个 import。
@@ -36,7 +37,7 @@ export function startOtel(): void {
 
   const endpoint =
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT ?? 'http://localhost:4318';
-  const serviceName = process.env.OTEL_SERVICE_NAME ?? 'nest-isle';
+  const serviceName = process.env.OTEL_SERVICE_NAME ?? APP_NAME;
   const parsedRatio = Number(process.env.OTEL_TRACES_SAMPLER_ARG ?? '0.1');
   const ratio = Number.isFinite(parsedRatio) ? parsedRatio : 0.1;
 

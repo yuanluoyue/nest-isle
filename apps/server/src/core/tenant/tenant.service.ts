@@ -4,6 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
 import { sysTenant, type TenantRow } from '../../database/schema';
 import type { TenantMode } from '../../config/configuration';
+import { DEFAULT_TENANT_NAME } from '../../config/app.constants';
 import { ChangeLogService } from '../audit/change-log.service';
 import { LoggerService } from '../observability/logger/logger.service';
 
@@ -110,7 +111,10 @@ export class TenantService implements OnModuleInit {
         .insert(sysTenant)
         .values({
           code,
-          name: this.configService.get<string>('tenant.name', 'Nest Isle'),
+          name: this.configService.get<string>(
+            'tenant.name',
+            DEFAULT_TENANT_NAME,
+          ),
         })
         .onConflictDoNothing();
       this.logger.info({
@@ -226,7 +230,7 @@ export class TenantService implements OnModuleInit {
     return {
       id: null,
       code: this.configService.get<string>('tenant.code', 'default'),
-      name: this.configService.get<string>('tenant.name', 'Nest Isle'),
+      name: this.configService.get<string>('tenant.name', DEFAULT_TENANT_NAME),
       logo: null,
       brandColor: null,
       contactName: null,

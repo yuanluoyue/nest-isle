@@ -1,28 +1,42 @@
 /**
  * 应用常量（业务固定值）
  *
- * 改名 / 换品牌时只改这个文件即可，不要再用 env 派生。
+ * 项目标识（名称 / 标题 / 库名 / 桶名 / 初始账号密码）统一来自 app.identity.ts，
+ * 再由根目录 project.config.json 通过 `pnpm identity:sync` 同步，换项目时只需改那一处。
+ * 其余业务常量写死在这里，不要再用 env 派生。
  * 为什么不用 `APP_NAME` 派生出 DB_NAME / JWT_SECRET / BUCKET：
  *   1. 派生不会减少配置，只会把同一个事实变成 4 个来源，改名时无法判断谁跟着变；
  *   2. 静默默认值是模板里最危险的模式（JWT_SECRET 默认可推导 == 密钥公开）；
  *   3. 排障时要反推命名规则，比多写一行显式配置贵得多。
  */
-export const APP_NAME = 'nest-isle';
+import { PROJECT_IDENTITY } from './app.identity';
+
+export const APP_NAME = PROJECT_IDENTITY.name;
 
 /** 展示名（登录页 / Swagger 标题） */
-export const APP_TITLE = 'Nest Isle';
+export const APP_TITLE = PROJECT_IDENTITY.title;
 
 /** 数据库名，与 docker/docker-compose.yml 的 POSTGRES_DB 保持一致 */
-export const DB_NAME = 'nest_isle';
+export const DB_NAME = PROJECT_IDENTITY.dbName;
 
 /** 对象存储默认桶 */
-export const STORAGE_BUCKET = 'nest-isle';
+export const STORAGE_BUCKET = PROJECT_IDENTITY.storageBucket;
+
+/** 默认组织 code / 初始展示名（仅首次建库使用，之后以数据库为准） */
+export const DEFAULT_TENANT_CODE = PROJECT_IDENTITY.defaultTenantCode;
+export const DEFAULT_TENANT_NAME = PROJECT_IDENTITY.defaultTenantName;
+
+/** 默认邮件发件人 */
+export const DEFAULT_EMAIL_FROM = PROJECT_IDENTITY.defaultEmailFrom;
 
 /** 种子数据里的管理员角色 code */
 export const ADMIN_ROLE_CODE = 'admin';
 
 /** 默认管理员账号（首次启动 seed 时创建） */
-export const DEFAULT_ADMIN_USERNAME = 'admin';
+export const DEFAULT_ADMIN_USERNAME = PROJECT_IDENTITY.defaultAdminUsername;
+
+/** 默认管理员初始密码（仅 seed 创建管理员时使用，不走环境变量） */
+export const DEFAULT_ADMIN_PASSWORD = PROJECT_IDENTITY.defaultAdminPassword;
 
 /** C 端注册用户的默认角色 code */
 export const DEFAULT_MEMBER_ROLE_CODE = 'member';

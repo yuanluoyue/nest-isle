@@ -13,6 +13,7 @@ import { METRICS_PORT, type MetricsPort } from './ports/metrics.port';
 import { TRACER_PORT, type TracerPort } from './ports/tracer.port';
 import { HttpInstrumentationInterceptor } from './http-instrumentation.interceptor';
 import { RequestContextMiddleware } from './request-context.middleware';
+import { APP_NAME } from '../../config/app.constants';
 
 export type ObservabilityMode = 'none' | 'stdout' | 'otel';
 
@@ -47,7 +48,7 @@ export type ObservabilityMode = 'none' | 'stdout' | 'otel';
         );
         if (mode === 'none') return new NoopMetrics();
         return new PrometheusMetrics(
-          config.get<string>('observability.serviceName', 'nest-isle'),
+          config.get<string>('observability.serviceName', APP_NAME),
         );
       },
     },
@@ -61,7 +62,7 @@ export type ObservabilityMode = 'none' | 'stdout' | 'otel';
         );
         if (mode !== 'otel') return new NoopTracer();
         return new OtelTracer(
-          config.get<string>('observability.serviceName', 'nest-isle'),
+          config.get<string>('observability.serviceName', APP_NAME),
         );
       },
     },

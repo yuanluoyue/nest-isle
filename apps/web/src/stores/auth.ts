@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AuthResult, User } from '@/lib/api';
+import { BRAND_IDENTITY } from '@/lib/brand.identity';
 
 interface AuthState {
   accessToken: string | null;
@@ -30,7 +31,7 @@ export const useAuthStore = create<AuthState>()(
       clear: () => set({ accessToken: null, refreshToken: null, user: null }),
     }),
     {
-      name: 'nest-isle-auth',
+      name: import.meta.env.VITE_APP_STORAGE_KEY || BRAND_IDENTITY.storageKey,
       partialize: (state) => ({
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,

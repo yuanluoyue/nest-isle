@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getTenantProfile } from '../api/tenant';
 import type { TenantProfile } from '../types/api';
+import { ADMIN_BRAND_IDENTITY } from '../brand.identity';
 
 interface TenantState {
   profile: TenantProfile | null;
@@ -28,7 +29,11 @@ export const useTenantStore = create<TenantState>()((set, get) => ({
   setProfile: (profile) => set({ profile }),
 }));
 
-/** 侧边栏/登录页用的展示名，兜底到构建期变量 */
+/** 侧边栏/登录页用的展示名，兜底到构建期变量与项目身份默认值 */
 export function getBrandName(profile: TenantProfile | null): string {
-  return profile?.name || import.meta.env.VITE_APP_NAME || 'Admin';
+  return (
+    profile?.name ||
+    import.meta.env.VITE_APP_NAME ||
+    ADMIN_BRAND_IDENTITY.name
+  );
 }

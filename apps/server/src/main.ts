@@ -23,6 +23,7 @@ import { createWinstonConfig } from './core/observability/logger/transport';
 import { LoggerService } from './core/observability/logger/logger.service';
 import { LogExceptionFilter } from './core/observability/logger/logger.filter';
 import { HttpInstrumentationInterceptor } from './core/observability/http-instrumentation.interceptor';
+import { APP_TITLE } from './config/app.constants';
 
 async function bootstrap() {
   const startedAt = Date.now();
@@ -91,7 +92,7 @@ async function bootstrap() {
   );
   app.useGlobalFilters(new LogExceptionFilter(loggerService));
 
-  const appTitle = config.get<string>('appTitle') ?? 'Nest Isle';
+  const appTitle = config.get<string>('appTitle') ?? APP_TITLE;
   if (!isProduction || process.env.SWAGGER_ENABLED === 'true') {
     const documentConfig = new DocumentBuilder()
       .setTitle(`${appTitle} API`)

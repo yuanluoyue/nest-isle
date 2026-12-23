@@ -6,14 +6,12 @@ import { hashSync } from 'bcryptjs';
 import configuration from '../../config/configuration';
 import {
   ADMIN_ROLE_CODE,
+  DEFAULT_ADMIN_PASSWORD,
   DEFAULT_ADMIN_USERNAME,
   DEFAULT_DEPT_CODE,
   DEFAULT_DEPT_NAME,
   DEFAULT_MEMBER_ROLE_CODE,
 } from '../../config/app.constants';
-
-/** 种子管理员初始密码。改这里要同步 README 与相关文档。 */
-const DEFAULT_ADMIN_PASSWORD = 'Admin@2026';
 
 export async function seed() {
   const dbConfig = configuration().database;
@@ -43,6 +41,7 @@ export async function seed() {
     }
   }
 
+  const deptSeedKey = `dept:${DEFAULT_DEPT_CODE}`;
   if (!dept) {
     const [created] = await db
       .insert(schema.sysDept)
@@ -51,16 +50,26 @@ export async function seed() {
         name: DEFAULT_DEPT_NAME,
         sort: 0,
         status: 0,
+        seedKey: deptSeedKey,
       })
       .returning();
     dept = created;
     console.log(`Created dept: ${DEFAULT_DEPT_NAME} (${DEFAULT_DEPT_CODE})`);
+  } else if (!dept.seedKey) {
+    // 老库补标记：只补 seedKey，不动用户改过的部门名称
+    const [patched] = await db
+      .update(schema.sysDept)
+      .set({ seedKey: deptSeedKey })
+      .where(eq(schema.sysDept.id, dept.id))
+      .returning();
+    dept = patched ?? dept;
   }
 
   // 幂等：查找或创建角色
   let role = await db.query.sysRole.findFirst({
     where: eq(schema.sysRole.code, ADMIN_ROLE_CODE),
   });
+  const adminRoleSeedKey = `role:${ADMIN_ROLE_CODE}`;
   if (!role) {
     const [created] = await db
       .insert(schema.sysRole)
@@ -69,16 +78,25 @@ export async function seed() {
         code: ADMIN_ROLE_CODE,
         sort: 0,
         status: 0,
+        seedKey: adminRoleSeedKey,
       })
       .returning();
     role = created;
     console.log('Created role: admin');
+  } else if (!role.seedKey) {
+    const [patched] = await db
+      .update(schema.sysRole)
+      .set({ seedKey: adminRoleSeedKey })
+      .where(eq(schema.sysRole.id, role.id))
+      .returning();
+    role = patched ?? role;
   }
 
   // 幂等：C 端注册用户的默认角色（不分配任何后台菜单）
   let memberRole = await db.query.sysRole.findFirst({
     where: eq(schema.sysRole.code, DEFAULT_MEMBER_ROLE_CODE),
   });
+  const memberRoleSeedKey = `role:${DEFAULT_MEMBER_ROLE_CODE}`;
   if (!memberRole) {
     const [created] = await db
       .insert(schema.sysRole)
@@ -87,16 +105,25 @@ export async function seed() {
         code: DEFAULT_MEMBER_ROLE_CODE,
         sort: 10,
         status: 0,
+        seedKey: memberRoleSeedKey,
       })
       .returning();
     memberRole = created;
     console.log(`Created role: ${DEFAULT_MEMBER_ROLE_CODE}`);
+  } else if (!memberRole.seedKey) {
+    const [patched] = await db
+      .update(schema.sysRole)
+      .set({ seedKey: memberRoleSeedKey })
+      .where(eq(schema.sysRole.id, memberRole.id))
+      .returning();
+    memberRole = patched ?? memberRole;
   }
 
   // 幂等：查找或创建管理员账号
   let admin = await db.query.sysUser.findFirst({
     where: eq(schema.sysUser.username, DEFAULT_ADMIN_USERNAME),
   });
+  const adminUserSeedKey = `user:${DEFAULT_ADMIN_USERNAME}`;
   if (!admin) {
     const [created] = await db
       .insert(schema.sysUser)
@@ -109,10 +136,18 @@ export async function seed() {
         gender: 0,
         deptId: dept.id,
         status: 0,
+        seedKey: adminUserSeedKey,
       })
       .returning();
     admin = created;
     console.log('Created user: admin');
+  } else if (!admin.seedKey) {
+    const [patched] = await db
+      .update(schema.sysUser)
+      .set({ seedKey: adminUserSeedKey })
+      .where(eq(schema.sysUser.id, admin.id))
+      .returning();
+    admin = patched ?? admin;
   }
 
   // 幂等：查找或创建用户角色关联
@@ -1296,9 +1331,15 @@ Schema 格式要求：
     const existing = await db.query.sysAiPrompt.findFirst({
       where: eq(schema.sysAiPrompt.code, p.code),
     });
+    const seedKey = `ai_prompt:${p.code}`;
     if (!existing) {
-      await db.insert(schema.sysAiPrompt).values(p);
+      await db.insert(schema.sysAiPrompt).values({ ...p, seedKey });
       console.log(`Created ai prompt: ${p.code}`);
+    } else if (!existing.seedKey) {
+      await db
+        .update(schema.sysAiPrompt)
+        .set({ seedKey })
+        .where(eq(schema.sysAiPrompt.id, existing.id));
     }
   }
 
@@ -1308,12 +1349,19 @@ Schema 格式要求：
   const existingTenant = await db.query.sysTenant.findFirst({
     where: eq(schema.sysTenant.code, tenantConfig.code),
   });
+  const tenantSeedKey = `tenant:${tenantConfig.code}`;
   if (!existingTenant) {
     await db.insert(schema.sysTenant).values({
       code: tenantConfig.code,
       name: tenantConfig.name,
+      seedKey: tenantSeedKey,
     });
     console.log(`Created tenant: ${tenantConfig.code}`);
+  } else if (!existingTenant.seedKey) {
+    await db
+      .update(schema.sysTenant)
+      .set({ seedKey: tenantSeedKey })
+      .where(eq(schema.sysTenant.id, existingTenant.id));
   }
 
   // 给 admin 角色分配菜单权限（在所有菜单创建之后）
@@ -1373,9 +1421,15 @@ Schema 格式要求：
     const existing = await db.query.sysPlan.findFirst({
       where: eq(schema.sysPlan.code, plan.code),
     });
+    const seedKey = `plan:${plan.code}`;
     if (!existing) {
-      await db.insert(schema.sysPlan).values(plan);
+      await db.insert(schema.sysPlan).values({ ...plan, seedKey });
       console.log(`Created plan: ${plan.code}`);
+    } else if (!existing.seedKey) {
+      await db
+        .update(schema.sysPlan)
+        .set({ seedKey })
+        .where(eq(schema.sysPlan.id, existing.id));
     }
   }
 

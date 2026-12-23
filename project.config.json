@@ -1,0 +1,19 @@
+{
+  "name": "nest-isle",
+  "title": "Nest Isle",
+  "dbName": "nest_isle",
+  "storageBucket": "nest-isle",
+  "defaultTenantCode": "default",
+  "defaultTenantName": "Nest Isle",
+  "defaultEmailFrom": "no-reply@nest-isle.local",
+  "defaultAdminUsername": "admin",
+  "defaultAdminPassword": "Admin@2026",
+  "storageKey": "nest-isle-auth",
+  "adminTitle": "Nest Isle 管理后台",
+  "webTitle": "Nest Isle — 把产品做出来，别再做脚手架",
+  "webDescription": "Nest Isle — 面向独立开发者的 SaaS 底座：账号体系、订阅计费、额度管理、可插拔可观测性，开箱即用。",
+  "brandTagline": "把产品做出来，别再做脚手架",
+  "brandDescription": "账号体系、订阅计费、额度管理、可插拔可观测性 —— 该有的都有，不该有的都不在。",
+  "brandEmail": "hello@nestisle.dev",
+  "brandGithub": "https://github.com"
+}

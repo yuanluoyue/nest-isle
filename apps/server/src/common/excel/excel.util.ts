@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { APP_NAME } from '../../config/app.constants';
 
 /**
  * Excel 导入导出的小工具。
@@ -29,7 +30,7 @@ export async function buildWorkbook<T>(
   rows: T[],
 ): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'nest-isle';
+  workbook.creator = APP_NAME;
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet(sheetName, {

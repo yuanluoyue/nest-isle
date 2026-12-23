@@ -26,6 +26,8 @@ export const sysDept = pgTable(
     phone: varchar('phone', { length: 20 }),
     email: varchar('email', { length: 100 }),
     status: integer('status').default(0),
+    /** 种子数据标记（如 dept:hq）；业务自建部门留空 */
+    seedKey: varchar('seed_key', { length: 100 }),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow(),
     deletedAt: timestamp('deleted_at'),

@@ -38,6 +38,8 @@ export const sysPlan = pgTable(
     sort: integer('sort').default(0).notNull(),
     /** 0=上架 1=下架 */
     status: integer('status').default(0).notNull(),
+    /** 种子数据标记（如 plan:pro）；业务自建套餐留空 */
+    seedKey: varchar('seed_key', { length: 100 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
     deletedAt: timestamp('deleted_at'),

@@ -1,5 +1,5 @@
 import configuration, { ConfigError } from './configuration';
-import { DB_NAME, STORAGE_BUCKET } from './app.constants';
+import { APP_NAME, DB_NAME, STORAGE_BUCKET } from './app.constants';
 
 const KEYS = [
   'NODE_ENV',
@@ -51,7 +51,7 @@ describe('configuration', () => {
   it('默认值来自常量，不做任何派生', () => {
     const cfg = configuration();
 
-    expect(cfg.appName).toBe('nest-isle');
+    expect(cfg.appName).toBe(APP_NAME);
     expect(cfg.port).toBe(3000);
     expect(cfg.database.name).toBe(DB_NAME);
     expect(cfg.minio.bucket).toBe(STORAGE_BUCKET);
@@ -64,7 +64,7 @@ describe('configuration', () => {
 
     const cfg = configuration();
 
-    expect(cfg.appName).toBe('nest-isle');
+    expect(cfg.appName).toBe(APP_NAME);
     expect(cfg.database.name).toBe(DB_NAME);
     expect(cfg.minio.bucket).toBe(STORAGE_BUCKET);
     expect(cfg.jwt.secret).not.toContain('my-cool-app');

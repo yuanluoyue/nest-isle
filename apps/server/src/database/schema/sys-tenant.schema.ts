@@ -53,6 +53,9 @@ export const sysTenant = pgTable(
 
     remark: varchar('remark', { length: 500 }),
 
+    /** 种子数据标记（如 tenant:default）；业务自建组织留空 */
+    seedKey: varchar('seed_key', { length: 100 }),
+
     createdAt: timestamp('created_at').defaultNow().notNull(),
 
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

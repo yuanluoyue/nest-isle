@@ -8,4 +8,6 @@ export const sysAiPrompt = pgTable('sys_ai_prompt', {
   version: integer('version').default(1),
   enabled: integer('enabled').default(0),
   remark: varchar('remark', { length: 500 }),
+  /** 种子数据标记（如 ai_prompt:form_schema_generator）；业务自建 Prompt 留空 */
+  seedKey: varchar('seed_key', { length: 100 }),
 });

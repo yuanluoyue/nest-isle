@@ -36,6 +36,13 @@
       "when": 1793031717000,
       "tag": "0004_tenant",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797997315026,
+      "tag": "0005_bizarre_black_knight",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,9 @@
  * 引入 ejs/handlebars 只会多一个依赖和一套转义规则要维护。
  */
 
-const BRAND = 'Nest Isle';
+import { APP_TITLE } from '../../config/app.constants';
+
+const BRAND = APP_TITLE;
 
 function layout(title: string, body: string): string {
   return `<!doctype html>

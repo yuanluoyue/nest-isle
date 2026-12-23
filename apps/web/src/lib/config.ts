@@ -1,21 +1,24 @@
 /**
- * 品牌与营销文案写死在这里 —— 这是刻意的。
+ * 品牌与营销文案集中在这里。
  *
- * 品牌名、FAQ、功能清单改的频率是「几个月一次」，
- * 放到环境变量里只会让部署多一个必填项、让"为什么线上还是旧文案"多一种解释。
+ * 项目标识默认值来自 brand.identity.ts（由根目录 project.config.json 同步生成），
+ * 部署时可用 VITE_APP_NAME / VITE_BRAND_* 覆盖；页面标题与 meta description 在
+ * main.tsx 里按 BRAND 设置，index.html 不再重复写品牌。
  *
  * 注意：**套餐与价格不在这里**。它属于运营数据，来自后端 `/billing/plans`
  * （见 lib/use-plans.ts），后台改价不用发版。前一版把它写死在前端，
  * 结果是定价页和后台数据对不上，只能靠人工同步。
  */
 
+import { BRAND_IDENTITY } from './brand.identity';
+
 export const BRAND = {
-  name: import.meta.env.VITE_APP_NAME || 'Nest Isle',
-  tagline: '把产品做出来，别再做脚手架',
+  name: import.meta.env.VITE_APP_NAME || BRAND_IDENTITY.name,
+  tagline: import.meta.env.VITE_BRAND_TAGLINE || BRAND_IDENTITY.tagline,
   description:
-    '账号体系、订阅计费、额度管理、可插拔可观测性 —— 该有的都有，不该有的都不在。',
-  email: 'hello@nestisle.dev',
-  github: 'https://github.com',
+    import.meta.env.VITE_BRAND_DESCRIPTION || BRAND_IDENTITY.description,
+  email: import.meta.env.VITE_BRAND_EMAIL || BRAND_IDENTITY.email,
+  github: import.meta.env.VITE_BRAND_GITHUB || BRAND_IDENTITY.github,
 } as const;
 
 

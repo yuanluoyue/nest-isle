@@ -16,7 +16,7 @@ RUN pnpm install --frozen-lockfile --filter admin...
 
 COPY apps/admin ./apps/admin
 
-ARG VITE_APP_NAME=Admin
+ARG VITE_APP_NAME=Nest Isle
 ENV VITE_APP_NAME=${VITE_APP_NAME}
 
 RUN pnpm --filter admin run build

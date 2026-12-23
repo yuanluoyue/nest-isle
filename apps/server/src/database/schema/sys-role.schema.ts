@@ -23,6 +23,8 @@ export const sysRole = pgTable(
      */
     dataScope: integer('data_scope').default(1).notNull(),
     remark: varchar('remark', { length: 500 }),
+    /** 种子数据标记（如 role:admin）；业务自建角色留空 */
+    seedKey: varchar('seed_key', { length: 100 }),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow(),
     deletedAt: timestamp('deleted_at'),

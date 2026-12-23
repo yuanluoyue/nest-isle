@@ -32,6 +32,8 @@ export const sysUser = pgTable(
      * 管理员重置密码、或在后台新建账号时置 1：初始密码只应该用来登录一次。
      */
     mustChangePassword: integer('must_change_password').default(0).notNull(),
+    /** 种子数据标记（如 user:admin）；业务自建用户留空 */
+    seedKey: varchar('seed_key', { length: 100 }),
     deletedAt: timestamp('deleted_at'),
   },
   (t) => [
