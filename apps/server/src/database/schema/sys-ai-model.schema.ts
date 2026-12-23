@@ -6,12 +6,15 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sysAiProvider } from './sys-ai-provider.schema';
 
 export const sysAiModel = pgTable(
   'sys_ai_model',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    providerId: uuid('provider_id').notNull(),
+    providerId: uuid('provider_id')
+      .notNull()
+      .references(() => sysAiProvider.id),
     name: varchar('name', { length: 100 }).notNull(),
     displayName: varchar('display_name', { length: 100 }),
     modelType: varchar('model_type', { length: 20 }).notNull(),

@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { isNull } from 'drizzle-orm';
+import { sysDept } from './sys-dept.schema';
 
 export const sysUser = pgTable(
   'sys_user',
@@ -20,7 +21,7 @@ export const sysUser = pgTable(
     phone: varchar('phone', { length: 20 }),
     gender: integer('gender').default(0),
     avatar: varchar('avatar', { length: 500 }),
-    deptId: uuid('dept_id'),
+    deptId: uuid('dept_id').references(() => sysDept.id),
     status: integer('status').default(0),
     remark: varchar('remark', { length: 500 }),
     createdAt: timestamp('created_at').defaultNow(),

@@ -11,10 +11,12 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
 COPY apps/admin/package.json ./apps/admin/
 COPY apps/server/package.json ./apps/server/
+COPY packages/shared/package.json ./packages/shared/
 
 RUN pnpm install --frozen-lockfile --filter admin...
 
 COPY apps/admin ./apps/admin
+COPY packages/shared ./packages/shared
 
 ARG VITE_APP_NAME=Nest Isle
 ENV VITE_APP_NAME=${VITE_APP_NAME}

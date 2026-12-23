@@ -11,10 +11,12 @@ COPY patches ./patches
 COPY apps/web/package.json ./apps/web/
 COPY apps/admin/package.json ./apps/admin/
 COPY apps/server/package.json ./apps/server/
+COPY packages/shared/package.json ./packages/shared/
 
 RUN pnpm install --frozen-lockfile --filter web...
 
 COPY apps/web ./apps/web
+COPY packages/shared ./packages/shared
 
 ARG VITE_APP_NAME=Nest Isle
 ENV VITE_APP_NAME=${VITE_APP_NAME}

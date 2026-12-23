@@ -3,11 +3,11 @@ import {
   uuid,
   varchar,
   bigint,
-  integer,
   timestamp,
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sysUser } from './sys-user.schema';
 
 /**
  * 额度账户。一个用户一条，余额是冗余的当前值，
@@ -17,7 +17,9 @@ export const sysCreditAccount = pgTable(
   'sys_credit_account',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
 
     /** 当前可用余额 */
     balance: bigint('balance', { mode: 'number' }).default(0).notNull(),
@@ -46,7 +48,9 @@ export const sysCreditTransaction = pgTable(
   'sys_credit_transaction',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
 
     amount: bigint('amount', { mode: 'number' }).notNull(),
     balanceAfter: bigint('balance_after', { mode: 'number' }).notNull(),

@@ -9,6 +9,7 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sysUser } from './sys-user.schema';
 
 /**
  * 站内信消息本体
@@ -48,9 +49,11 @@ export const sysNotificationReceiver = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
 
-    notificationId: uuid('notification_id'),
+    notificationId: uuid('notification_id').references(
+      () => sysNotification.id,
+    ),
 
-    receiverId: uuid('receiver_id'),
+    receiverId: uuid('receiver_id').references(() => sysUser.id),
 
     status: varchar('status', { length: 20 }).default('unread'),
 

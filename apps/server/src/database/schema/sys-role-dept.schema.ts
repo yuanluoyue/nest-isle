@@ -1,4 +1,6 @@
 import { pgTable, uuid, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sysRole } from './sys-role.schema';
+import { sysDept } from './sys-dept.schema';
 
 /**
  * 角色的「自定义数据范围」。
@@ -8,8 +10,8 @@ export const sysRoleDept = pgTable(
   'sys_role_dept',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    roleId: uuid('role_id'),
-    deptId: uuid('dept_id'),
+    roleId: uuid('role_id').references(() => sysRole.id),
+    deptId: uuid('dept_id').references(() => sysDept.id),
   },
   (t) => [
     uniqueIndex('uniq_sys_role_dept').on(t.roleId, t.deptId),

@@ -15,6 +15,7 @@ COPY patches ./patches
 COPY apps/server/package.json ./apps/server/
 # workspace 里存在的包都要有清单，否则 frozen-lockfile 会判定锁文件不同步
 COPY apps/admin/package.json ./apps/admin/
+COPY packages/shared/package.json ./packages/shared/
 
 RUN pnpm install --frozen-lockfile --filter server...
 
@@ -34,6 +35,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
 COPY apps/server/package.json ./apps/server/
 COPY apps/admin/package.json ./apps/admin/
+COPY packages/shared/package.json ./packages/shared/
 
 RUN pnpm install --frozen-lockfile --prod --filter server... \
     && pnpm store prune

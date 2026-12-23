@@ -33,12 +33,7 @@ export interface UserProfile {
   mustChangePassword?: boolean;
 }
 
-export interface ApiResponse<T = unknown> {
-  code: number;
-  message: string;
-  data: T;
-  time: string;
-}
+export type { ApiEnvelope as ApiResponse } from '@nest-isle/shared';
 
 // ============ 部门管理 ============
 

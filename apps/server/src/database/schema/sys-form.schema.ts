@@ -37,7 +37,9 @@ export const sysFormRecord = pgTable(
   'sys_form_record',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    formId: uuid('form_id').notNull(),
+    formId: uuid('form_id')
+      .notNull()
+      .references(() => sysForm.id),
     data: jsonb('data'),
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at').defaultNow(),
@@ -67,7 +69,9 @@ export const sysFormVersion = pgTable(
   'sys_form_version',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    formId: uuid('form_id').notNull(),
+    formId: uuid('form_id')
+      .notNull()
+      .references(() => sysForm.id),
     version: integer('version').notNull(),
     schema: jsonb('schema').notNull(),
     remark: varchar('remark', { length: 500 }),

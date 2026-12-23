@@ -8,6 +8,8 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sysUser } from './sys-user.schema';
+import { sysOrder } from './sys-billing.schema';
 
 /**
  * 分销账号。每个用户最多一个，code 即对外推广码。
@@ -17,7 +19,9 @@ export const sysAffiliate = pgTable(
   'sys_affiliate',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
     code: varchar('code', { length: 32 }).notNull(),
 
     commissionRate: integer('commission_rate').default(2000).notNull(),
@@ -50,8 +54,12 @@ export const sysAffiliateReferral = pgTable(
   'sys_affiliate_referral',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    affiliateId: uuid('affiliate_id').notNull(),
-    userId: uuid('user_id').notNull(),
+    affiliateId: uuid('affiliate_id')
+      .notNull()
+      .references(() => sysAffiliate.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
     /** 绑定时用的原始推广码，留档用 */
     code: varchar('code', { length: 32 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -73,9 +81,15 @@ export const sysAffiliateCommission = pgTable(
   'sys_affiliate_commission',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    affiliateId: uuid('affiliate_id').notNull(),
-    orderId: uuid('order_id').notNull(),
-    userId: uuid('user_id').notNull(),
+    affiliateId: uuid('affiliate_id')
+      .notNull()
+      .references(() => sysAffiliate.id),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => sysOrder.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
 
     /** 订单金额快照（分） */
     orderAmount: integer('order_amount').notNull(),

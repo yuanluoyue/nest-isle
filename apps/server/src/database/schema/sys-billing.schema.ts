@@ -10,6 +10,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { isNull, inArray } from 'drizzle-orm';
+import { sysUser } from './sys-user.schema';
 
 /**
  * 套餐。
@@ -60,8 +61,12 @@ export const sysOrder = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     orderNo: varchar('order_no', { length: 64 }).notNull(),
-    userId: uuid('user_id').notNull(),
-    planId: uuid('plan_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => sysPlan.id),
 
     /** month | year */
     billingCycle: varchar('billing_cycle', { length: 16 }).notNull(),
@@ -101,9 +106,13 @@ export const sysSubscription = pgTable(
   'sys_subscription',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id').notNull(),
-    planId: uuid('plan_id').notNull(),
-    orderId: uuid('order_id'),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => sysPlan.id),
+    orderId: uuid('order_id').references(() => sysOrder.id),
 
     /** 0=待生效 1=生效中 2=已取消（到期末失效） 3=已过期 */
     status: integer('status').default(1).notNull(),

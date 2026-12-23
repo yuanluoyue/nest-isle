@@ -61,8 +61,10 @@ for (const dir of SCAN_DIRS) {
     if (ALLOWED_FILES.has(rel)) continue;
     const lines = fs.readFileSync(abs, 'utf8').split('\n');
     lines.forEach((line, index) => {
+      // 共享包名 @nest-isle/shared 是 workspace 依赖标识，不属于品牌硬编码
+      const sanitized = line.replaceAll('@nest-isle/shared', '');
       for (const token of tokens) {
-        if (line.includes(token)) {
+        if (sanitized.includes(token)) {
           findings.push(`${rel}:${index + 1} 出现硬编码身份 "${token}"`);
           break;
         }

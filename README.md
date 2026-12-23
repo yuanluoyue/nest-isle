@@ -9,15 +9,20 @@ NestJS + React 的 SaaS 底座：**一个后端 + 两个前端**（C 端产品�
 | | |
 | --- | --- |
 | 后端 | NestJS 11 + Fastify · Drizzle ORM + PostgreSQL 16 · Redis · MinIO · JWT 双 Token · Swagger |
-| C 端 | React 19 + Vite 6 + Tailwind CSS 4 · Zustand · React Router 7 |
-| 后台 | React 19 + Vite 6 + Ant Design 6 · form-render（表单设计器） |
+| C 端 | React 19 + Vite 8 + Tailwind CSS 4 · Zustand · React Router 7 |
+| 后台 | React 19 + Vite 8 + Ant Design 6 · form-render（表单设计器） |
 | 可观测 | Winston（stdout JSON）· prom-client · OpenTelemetry（可选） |
-| 交付 | Docker 多阶段构建 · compose 一条命令启动 · GitHub Actions |
+| 交付 | Docker 多阶段构建 · compose 一条命令启动 · 本地 `pnpm ci` 一键校验 |
 
 ## 目录
 
 ```
 nest-isle/
+├── project.config.json  项目身份唯一来源（名称/库名/桶名/默认账号/品牌文案）
+├── scripts/
+│   ├── init-project.mjs            按 project.config.json 同步所有身份相关文件
+│   ├── check-identity-residue.mjs  检查源码里是否还有硬编码品牌/库名
+│   └── check-bundle-budget.mjs     前端产物体积预算检查
 ├── apps/
 │   ├── server/        NestJS API（26 个模块，含 RBAC / AI / 表单引擎）
 │   ├── web/           C 端：落地页、定价、注册登录、控制台、账户设置
@@ -26,13 +31,12 @@ nest-isle/
 │   ├── docker-compose.yml              全栈
 │   ├── docker-compose.observability.yml Prometheus + Grafana + Tempo（组合启动）
 │   └── dev.sh                           up / obs / infra / down / logs
-├── docs/
-│   ├── observability.md   三档可插拔怎么用、怎么换实现
-│   ├── ROADMAP-saas.md    从底座到「能收钱的 SaaS」的分阶段计划
-│   ├── codegen.md         代码生成器设计（读表 → 生成 CRUD，含增量保护）
-│   ├── multi-tenant.md    多租户方案（三种隔离模式取舍、RLS 兜底、分阶段落地）
-│   └── form-designer.md   表单设计器现状诊断与选型（为什么该换掉 form-render）
-└── .github/workflows/ci.yml  typecheck + 单测 + 构建 + compose 冒烟
+└── docs/
+    ├── observability.md   三档可插拔怎么用、怎么换实现
+    ├── ROADMAP-saas.md    从底座到「能收钱的 SaaS」的分阶段计划
+    ├── codegen.md         代码生成器设计（读表 → 生成 CRUD，含增量保护）
+    ├── multi-tenant.md    多租户方案（三种隔离模式取舍、RLS 兜底、分阶段落地）
+    └── form-designer.md   表单设计器现状诊断与选型（为什么该换掉 form-render）
 ```
 
 ## 快速开始
@@ -72,11 +76,37 @@ pnpm web:dev                    # :5174
 pnpm admin:dev                  # :5173
 ```
 
+## 用模板初始化一个新项目
+
+换项目时不要全局搜索替换，按下面步骤走：
+
+1. 改 [project.config.json](project.config.json)：项目名、展示名、数据库名、存储桶名、默认组织、默认管理员账号密码、品牌文案、前端存储 key、后台标题。
+2. 执行 `pnpm identity:sync`，脚本会自动生成/改写：
+   - 后端 `apps/server/src/config/app.identity.ts`（`app.constants.ts` 从这里取值）
+   - 前端 `apps/web/src/lib/brand.identity.ts`、`apps/admin/src/brand.identity.ts`
+   - 根 `package.json` 的 name、两个前端的 `index.html`、各 `.env.example`
+   - Dockerfile 的 `ARG VITE_APP_NAME`、compose 默认值、Prometheus / Tempo / Grafana 配置、README 里的管理员账号说明
+3. 启动依赖并初始化数据库：
+
+   ```bash
+   pnpm install
+   pnpm docker:dev                 # 或只起 Postgres / Redis / MinIO
+   cp apps/server/.env.example apps/server/.env
+   pnpm db:migrate && pnpm db:seed
+   ```
+
+   Docker 全栈方式：`cp docker/.env.example docker/.env` 后执行 `docker compose -f docker/docker-compose.yml up -d --build`，启动时自动迁移与 seed。
+4. 管理员账号和初始密码由 seed 创建（来自 `project.config.json`，不走环境变量），上线前务必修改；CORS、域名、JWT 密钥、MinIO、邮件、支付等按 `.env.example` 配置。
+5. 提交前执行 `pnpm identity:check`（已包含在 `pnpm ci` 中），确保没有文件与 `project.config.json` 漂移、源码里没有残留硬编码的品牌/库名。
+
+> 演示数据说明：seed 写入的默认部门、角色、管理员、组织、套餐、AI Prompt 都带 `seed_key`（如 `plan:pro`、`ai_prompt:form_schema_generator`），生产环境同样保留用于业务演示；可按 `seed_key IS NOT NULL` 识别或后续清理，业务人员自建的数据 `seed_key` 为空。
+
 ## 配置分三层（重要）
 
 | 层 | 放哪 | 例子 |
 | --- | --- | --- |
-| 业务常量 | 代码：`apps/server/src/config/app.constants.ts` | 应用名、数据库名、默认桶、默认角色 code |
+| 项目身份 | 根目录 `project.config.json`，经 `pnpm identity:sync` 生成各端默认值 | 项目名、展示名、数据库名、默认桶、默认组织、默认管理员账号密码、品牌文案 |
+| 业务常量 | 代码：`apps/server/src/config/app.constants.ts` | 默认角色 code、登录锁定策略、额度换算等 |
 | 连接信息 | 环境变量，**生产缺失直接拒绝启动** | `JWT_SECRET`、`DB_*`、`REDIS_*`、`MINIO_*` |
 | 运行时可变 | 数据库 `sys_config` 表 | 运营可改的开关与文案 |
 
@@ -127,8 +157,10 @@ TENANT_MODE=multi    # 预留，打开会拒绝启动（业务表还没有 tenan
 | 命令 | 说明 |
 | --- | --- |
 | `pnpm dev` | 三个应用并行开发 |
-| `pnpm typecheck` / `pnpm test` / `pnpm build` | 与 CI 完全一致 |
-| `pnpm ci` | typecheck + test + build |
+| `pnpm identity:sync` / `pnpm identity:check` | 同步 / 校验项目身份配置（`check` 含残留检查） |
+| `pnpm typecheck` / `pnpm test` / `pnpm test:e2e` / `pnpm build` | 类型检查 / 单测 / HTTP 冒烟 / 构建 |
+| `pnpm check:bundle` | 检查 web 与 admin 的 gzip 产物体积预算 |
+| `pnpm ci` | identity:check + typecheck + test + e2e + build + check:bundle |
 | `pnpm db:generate` / `db:migrate` / `db:seed` / `db:studio` | 数据库 |
 | `pnpm docker:up` / `docker:obs` / `docker:down` / `docker:logs` | 容器编排 |
 

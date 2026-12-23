@@ -6,6 +6,7 @@ import {
   timestamp,
   index,
 } from 'drizzle-orm/pg-core';
+import { sysUser } from './sys-user.schema';
 
 export const sysSession = pgTable(
   'sys_session',
@@ -18,7 +19,9 @@ export const sysSession = pgTable(
       .notNull()
       .unique(),
 
-    userId: uuid('user_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => sysUser.id),
 
     userType: varchar('user_type', {
       length: 20,
