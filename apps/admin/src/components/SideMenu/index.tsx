@@ -35,8 +35,6 @@ const SideMenu: React.FC = () => {
   }, [fetchProfile]);
 
   const brandName = getBrandName(profile);
-  // 中文取第一个字、英文取首字母
-  const brandInitial = Array.from(brandName)[0]?.toUpperCase() ?? 'A';
 
   // 详情页（如 /form/design/designer）高亮到最长匹配的父级菜单
   const selectedKeys = useMemo(() => {
@@ -85,15 +83,11 @@ const SideMenu: React.FC = () => {
         onClick={() => navigate('/dashboard')}
         title={`${brandName} · 管理后台`}
       >
-        {profile?.logo ? (
-          <img
-            className="console-sider__mark console-sider__mark--img"
-            src={profile.logo}
-            alt=""
-          />
-        ) : (
-          <span className="console-sider__mark">{brandInitial}</span>
-        )}
+        <img
+          className="console-sider__mark console-sider__mark--img"
+          src={profile?.logo || '/logo.svg'}
+          alt=""
+        />
         {!collapsed ? (
           <span className="console-sider__logo-text">
             <strong>{brandName}</strong>

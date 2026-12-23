@@ -57,7 +57,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       payload.sub,
     );
 
-    this.logger.info({
+    // 每个请求都会走到这里，用 debug 避免高 QPS 下刷爆 info 日志
+    this.logger.debug({
       action: 'JWTVerify',
       message: 'JWT verified',
       data: { userId: payload.sub },

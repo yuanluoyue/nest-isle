@@ -10,10 +10,14 @@ import { CreateMenuDto } from './dto/create-menu.dto';
 import { UpdateMenuDto } from './dto/update-menu.dto';
 import { QueryMenuDto } from './dto/query-menu.dto';
 import { buildMenuTree } from '../../auth/menu-tree.util';
+import { PermissionService } from '../../../core/auth/permission.service';
 
 @Injectable()
 export class MenuService {
-  constructor(private databaseService: DatabaseService) {}
+  constructor(
+    private databaseService: DatabaseService,
+    private permissionService: PermissionService,
+  ) {}
 
   private get db() {
     return this.databaseService.db;
@@ -142,6 +146,7 @@ export class MenuService {
       .set(updateData)
       .where(eq(sysMenu.id, id))
       .returning();
+    await this.permissionService.invalidateAll();
     return updated;
   }
 
@@ -166,5 +171,6 @@ export class MenuService {
       .update(sysMenu)
       .set({ deletedAt: new Date() })
       .where(eq(sysMenu.id, id));
+    await this.permissionService.invalidateAll();
   }
 }

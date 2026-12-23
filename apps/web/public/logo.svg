@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-label="Nest Isle">
+  <path d="M32 38V20" stroke="#2E7D52" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M32 29.5c-6.8 0-10.8-3.8-10.8-10.8 6.8 0 10.8 3.9 10.8 10.8z" fill="#7CC79E"/>
+  <path d="M32 25.5c0-5.7 3.8-9.3 9.8-9.3 0 5.7-3.8 9.3-9.8 9.3z" fill="#2E7D52"/>
+  <path d="M12.5 37.5c0 8.6 8.7 14.5 19.5 14.5s19.5-5.9 19.5-14.5" stroke="#2E7D52" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M16 57c3.2 0 3.2 1.8 6.4 1.8s3.2-1.8 6.4-1.8 3.2 1.8 6.4 1.8 3.2-1.8 6.4-1.8 3.2 1.8 6.4 1.8" stroke="#7CC79E" stroke-width="3.4" stroke-linecap="round"/>
+</svg>

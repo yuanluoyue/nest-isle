@@ -76,6 +76,17 @@ body {
       transparent 60%
     );
   pointer-events: none;
+  animation: login-hero-glow 14s ease-in-out infinite alternate;
+}
+@keyframes login-hero-glow {
+  from {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
 }
 
 /* 细网格纹理，避免纯色发空 */
@@ -110,24 +121,17 @@ body {
 }
 
 .login-brand-mark {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   flex: none;
-  border-radius: 10px;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  background: var(--login-primary-soft);
-  color: var(--login-accent-text);
-  font-size: 17px;
-  font-weight: 700;
 }
 
 .login-brand-mark img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
+  object-fit: contain;
 }
 
 .login-brand-name {
@@ -212,6 +216,17 @@ body {
 
 .login-card {
   width: min(420px, 100%);
+  animation: login-card-in var(--dur-slow, 320ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes login-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .login-card-top {

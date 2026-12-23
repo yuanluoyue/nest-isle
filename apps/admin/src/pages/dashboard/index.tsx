@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, StatCard, StatGrid } from '../../components/ui';
+import { Card, Col, Row, StatCard, StatGrid } from '../../components/ui';
 import {
   UserOutlined,
   FileOutlined,
@@ -13,7 +12,7 @@ import {
   FileTextOutlined,
 } from '@ant-design/icons';
 import { getDashboardStats } from '../../api/dashboard';
-import type { DashboardStats } from '../../types/api';
+import { useApiData } from '../../hooks/useApiData';
 
 function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -34,22 +33,14 @@ const QUICK_LINKS = [
 ];
 
 const DashboardPage = () => {
-  const [stats, setStats] = useState<DashboardStats>({ userCount: 0, totalFileSize: 0 });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    getDashboardStats()
-      .then(setStats)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: stats, loading } = useApiData(() => getDashboardStats(), []);
 
   return (
     <div className="stack">
       <StatGrid columns={4}>
         <StatCard
           label="用户总数"
-          value={loading ? '—' : stats.userCount}
+          value={loading ? '—' : (stats?.userCount ?? 0)}
           suffix="人"
           tone="primary"
           icon={<UserOutlined />}
@@ -57,7 +48,7 @@ const DashboardPage = () => {
         />
         <StatCard
           label="文件总大小"
-          value={loading ? '—' : formatFileSize(stats.totalFileSize)}
+          value={loading ? '—' : formatFileSize(stats?.totalFileSize ?? 0)}
           tone="success"
           icon={<FileOutlined />}
           hint="对象存储占用"
@@ -65,17 +56,23 @@ const DashboardPage = () => {
       </StatGrid>
 
       <Card title="快捷入口" subtitle="常用管理功能">
-        <div className="quick-grid">
+        <Row gutter={[10, 10]}>
           {QUICK_LINKS.map((item) => (
-            <Link key={item.to} to={item.to} className="quick-link">
-              <span className="quick-link__icon">{item.icon}</span>
-              <span>
-                <strong>{item.title}</strong>
-                <span>{item.desc}</span>
-              </span>
-            </Link>
+            <Col key={item.to} xs={24} sm={12} lg={8} xl={6}>
+              <Link to={item.to} className="quick-link-link">
+                <Card hoverable className="quick-link-card">
+                  <div className="quick-link">
+                    <span className="quick-link__icon">{item.icon}</span>
+                    <span>
+                      <strong>{item.title}</strong>
+                      <span>{item.desc}</span>
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            </Col>
           ))}
-        </div>
+        </Row>
       </Card>
     </div>
   );

@@ -7,6 +7,7 @@ import {
   Card as AntCard,
   Empty as AntEmpty,
   Modal as AntModal,
+  Skeleton,
   Spin,
   Tag,
   Tooltip,
@@ -262,4 +263,18 @@ export const Loading = ({ tip }: { readonly tip?: ReactNode }) => (
   <div className="console-loading">
     <Spin tip={tip} />
   </div>
+);
+
+/** 页面级骨架屏：与真实页面同构的占位，避免加载完成时布局抖动 */
+export const PageSkeleton = ({ rows = 6 }: { readonly rows?: number }) => (
+  <div className="console-skeleton" aria-busy="true">
+    <Skeleton active title={{ width: 180 }} paragraph={{ rows: 2 }} />
+    <div style={{ height: 16 }} />
+    <Skeleton active title={false} paragraph={{ rows }} />
+  </div>
+);
+
+/** 行内骨架：按钮/文本位置的小范围加载占位 */
+export const InlineSkeleton = ({ width = 120 }: { readonly width?: number }) => (
+  <Skeleton.Input active size="small" style={{ width }} />
 );

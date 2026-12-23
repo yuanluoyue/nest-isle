@@ -136,9 +136,21 @@ const ProfilePage = () => {
               return false;
             }}
           >
-            <div style={{ position: 'relative', cursor: 'pointer' }}>
+            <button
+              type="button"
+              aria-label="更换头像"
+              title="更换头像"
+              style={{
+                position: 'relative',
+                padding: 0,
+                border: 0,
+                background: 'transparent',
+                cursor: 'pointer',
+                lineHeight: 0,
+              }}
+            >
               <Avatar size={64} src={avatarUrl} icon={!avatarUrl ? <UserOutlined /> : undefined} />
-              <div
+              <span
                 style={{
                   position: 'absolute',
                   bottom: 0,
@@ -155,8 +167,8 @@ const ProfilePage = () => {
                 }}
               >
                 <CameraOutlined />
-              </div>
-            </div>
+              </span>
+            </button>
           </Upload>
           <div>
             <h2 style={{ margin: 0 }}>{profile?.nickname || profile?.username}</h2>

@@ -3,10 +3,12 @@ import {
   Avatar,
   Badge,
   Breadcrumb,
+  Button,
   Drawer,
   Dropdown,
   Empty,
   Layout,
+  List,
   PageHeader,
   Popover,
   Space,
@@ -39,6 +41,13 @@ import { getNotificationDetail, markAsRead } from '../api/notification';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import SideMenu from '../components/SideMenu';
 import SearchModal from '../components/SearchModal';
+import {
+  RECENT_VIEWS_KEY,
+  parseRecentViews,
+  recordRecentView,
+  removeRecentView,
+  type RecentView,
+} from '../utils/recentViews';
 import type { MenuItem, NotificationReceiverItem } from '../types/api';
 
 const { Header, Content } = Layout;
@@ -46,11 +55,24 @@ const { Header, Content } = Layout;
 // 公共路径，所有登录用户都能访问
 const PUBLIC_PATHS = ['/dashboard', '/profile', '/notification', '/403'];
 
+const HOME_VIEW: RecentView = { path: '/dashboard', title: '仪表盘' };
+
 const FALLBACK_TITLES: Record<string, string> = {
   '/profile': '个人信息',
   '/notification': '站内信',
   '/403': '无访问权限',
 };
+
+/** 不在菜单里的子页面（详情/设计器）补充最后一级面包屑与标题 */
+const DETAIL_TITLES: ReadonlyArray<[RegExp, string]> = [
+  [/^\/form\/design\/[^/]+$/, '表单设计器'],
+  [/^\/form\/fill\/[^/]+$/, '填写表单'],
+];
+
+function detailTitleOf(pathname: string): string | null {
+  const matched = DETAIL_TITLES.find(([pattern]) => pattern.test(pathname));
+  return matched ? matched[1] : null;
+}
 
 /** 在菜单树里找当前路径对应的完整链路：精确匹配优先，其次最长前缀匹配 */
 function findMenuChain(menus: MenuItem[], pathname: string): MenuItem[] {
@@ -169,16 +191,72 @@ const AdminLayout = () => {
           index < menuChain.length - 1 && menu.path ? menu.path : undefined,
       });
     });
+    const detailTitle = detailTitleOf(location.pathname);
     if (items.length === 1 && FALLBACK_TITLES[location.pathname]) {
       items.push({ title: FALLBACK_TITLES[location.pathname] });
+    } else if (detailTitle) {
+      items.push({ title: detailTitle });
     }
     return items;
   }, [menuChain, location.pathname]);
 
   const pageTitle = useMemo(() => {
+    const detailTitle = detailTitleOf(location.pathname);
+    if (detailTitle) return detailTitle;
     const current = menuChain[menuChain.length - 1]?.name;
     return current || FALLBACK_TITLES[location.pathname] || '管理后台';
   }, [menuChain, location.pathname]);
+
+  // 面包屑右侧「最近访问」小标签：首页固定 + 最近 4 个页面，刷新后从本地恢复
+  const [recentViews, setRecentViews] = useState<RecentView[]>(() => {
+    try {
+      const stored = parseRecentViews(
+        window.localStorage.getItem(RECENT_VIEWS_KEY),
+        HOME_VIEW.path,
+        () => true,
+      );
+      return stored.length ? [...stored] : [HOME_VIEW];
+    } catch {
+      return [HOME_VIEW];
+    }
+  });
+
+  const knownPaths = useMemo(
+    () => new Set([...collectMenuPaths(menus), ...PUBLIC_PATHS]),
+    [menus],
+  );
+
+  useEffect(() => {
+    if (!location.pathname || !knownPaths.has(location.pathname)) return;
+    setRecentViews((prev) => [
+      ...recordRecentView(prev, { path: location.pathname, title: pageTitle }, HOME_VIEW.path),
+    ]);
+  }, [location.pathname, pageTitle, knownPaths]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(RECENT_VIEWS_KEY, JSON.stringify(recentViews));
+    } catch {
+      // 隐私模式：标签只在内存里生效
+    }
+  }, [recentViews]);
+
+  // 浏览器标签页标题跟随当前页面
+  useEffect(() => {
+    document.title = `${pageTitle} · ${brandName}`;
+  }, [pageTitle, brandName]);
+
+  // Ctrl/Cmd + K 打开全局搜索
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchModalOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // 权限校验：菜单加载后，若无当前路径权限则重定向到 403 页面
   useEffect(() => {
@@ -263,35 +341,39 @@ const AdminLayout = () => {
           <Empty description="暂无通知" />
         </div>
       ) : (
-        <div className="console-notify-list">
-          {latestNotifications.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`console-notify-item${
-                item.status === 'unread' ? ' console-notify-item--unread' : ''
-              }`}
-              onClick={() => handleNotificationClick(item)}
-            >
-              <span className="console-notify-item__head">
-                {item.notification?.priority === 2 ? (
-                  <Tag color="red">紧急</Tag>
-                ) : item.notification?.priority === 1 ? (
-                  <Tag color="orange">重要</Tag>
-                ) : null}
-                <span className="console-notify-item__title">
-                  {item.notification?.title}
+        <List
+          className="console-notify-list"
+          dataSource={latestNotifications}
+          split={false}
+          renderItem={(item) => (
+            <List.Item className="console-notify-list__item">
+              <button
+                type="button"
+                className={`console-notify-item${
+                  item.status === 'unread' ? ' console-notify-item--unread' : ''
+                }`}
+                onClick={() => handleNotificationClick(item)}
+              >
+                <span className="console-notify-item__head">
+                  {item.notification?.priority === 2 ? (
+                    <Tag color="red">紧急</Tag>
+                  ) : item.notification?.priority === 1 ? (
+                    <Tag color="orange">重要</Tag>
+                  ) : null}
+                  <span className="console-notify-item__title">
+                    {item.notification?.title}
+                  </span>
+                  <span className="console-notify-item__time">
+                    {formatShortTime(item.createdAt)}
+                  </span>
                 </span>
-                <span className="console-notify-item__time">
-                  {formatShortTime(item.createdAt)}
+                <span className="console-notify-item__body">
+                  {item.notification?.content}
                 </span>
-              </span>
-              <span className="console-notify-item__body">
-                {item.notification?.content}
-              </span>
-            </button>
-          ))}
-        </div>
+              </button>
+            </List.Item>
+          )}
+        />
       )}
       <div className="console-notify-panel__foot">
         <Typography.Link
@@ -318,15 +400,15 @@ const AdminLayout = () => {
       <Layout className="console-shell__right">
         <Header className="console-header">
           <div className="console-header__left">
-            <button
-              type="button"
+            <Button
+              type="text"
+              shape="circle"
               className="console-header__toggle"
               onClick={toggleMenuCollapsed}
               aria-label={menuCollapsed ? '展开菜单' : '收起菜单'}
               title={menuCollapsed ? '展开菜单' : '收起菜单'}
-            >
-              {menuCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            </button>
+              icon={menuCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            />
             <div className="console-header__tenant-group">
               <span className="console-header__tenant" title={brandName}>
                 {brandName}
@@ -334,15 +416,15 @@ const AdminLayout = () => {
             </div>
           </div>
           <div className="console-header__right">
-            <Tooltip title="全局搜索">
-              <button
-                type="button"
+            <Tooltip title="全局搜索（Ctrl / ⌘ + K）">
+              <Button
+                type="text"
+                shape="circle"
                 className="console-header__icon"
                 onClick={() => setSearchModalOpen(true)}
                 aria-label="全局搜索"
-              >
-                <SearchOutlined />
-              </button>
+                icon={<SearchOutlined />}
+              />
             </Tooltip>
             <Popover
               content={notificationContent}
@@ -353,25 +435,27 @@ const AdminLayout = () => {
               open={notificationPopoverOpen}
               onOpenChange={setNotificationPopoverOpen}
             >
-              <button
-                type="button"
+              <Button
+                type="text"
+                shape="circle"
                 className="console-header__icon"
                 aria-label="通知"
-              >
-                <Badge count={unreadCount} size="small" offset={[2, -2]}>
-                  <BellOutlined style={{ fontSize: 17 }} />
-                </Badge>
-              </button>
+                icon={
+                  <Badge count={unreadCount} size="small" offset={[2, -2]}>
+                    <BellOutlined style={{ fontSize: 17 }} />
+                  </Badge>
+                }
+              />
             </Popover>
             <Tooltip title={themeMode === 'dark' ? '切换亮色模式' : '切换暗色模式'}>
-              <button
-                type="button"
+              <Button
+                type="text"
+                shape="circle"
                 className="console-header__icon"
                 onClick={toggleThemeMode}
                 aria-label={themeMode === 'dark' ? '切换亮色模式' : '切换暗色模式'}
-              >
-                {themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
-              </button>
+                icon={themeMode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+              />
             </Tooltip>
             <span className="console-header__divider" />
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
@@ -410,11 +494,44 @@ const AdminLayout = () => {
                 }))}
               />
             </div>
+            <div className="console-crumbs__recent" aria-label="最近访问">
+              {recentViews.map((view) => {
+                const active = view.path === location.pathname;
+                const closable = view.path !== HOME_VIEW.path;
+                return (
+                  <Tag
+                    key={view.path}
+                    className={`console-crumb-tag${active ? ' console-crumb-tag--active' : ''}`}
+                    closable={closable}
+                    closeIcon={closable ? undefined : null}
+                    onClose={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const next = removeRecentView(recentViews, view.path, HOME_VIEW.path);
+                      setRecentViews([...next]);
+                      if (active) {
+                        navigate(next[next.length - 1]?.path ?? HOME_VIEW.path);
+                      }
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="console-crumb-tag__link"
+                      onClick={() => navigate(view.path)}
+                    >
+                      {view.title}
+                    </button>
+                  </Tag>
+                );
+              })}
+            </div>
           </div>
           <div className="console-content__inner">
             <PageHeader title={pageTitle} />
             <ErrorBoundary>
-              <Outlet />
+              <div className="console-page" key={location.pathname}>
+                <Outlet />
+              </div>
             </ErrorBoundary>
           </div>
         </Content>

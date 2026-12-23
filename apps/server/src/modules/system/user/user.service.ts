@@ -14,6 +14,7 @@ import {
 } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { DataScopeService } from '../../../core/auth/data-scope.service';
+import { PermissionService } from '../../../core/auth/permission.service';
 import { DefaultDeptService } from '../dept/default-dept.service';
 import { EventService } from '../../../core/event/event.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -123,6 +124,7 @@ export class UserService {
     private changeLog: ChangeLogService,
     private loginAttempt: LoginAttemptService,
     private sessionService: SessionService,
+    private permissionService: PermissionService,
   ) {}
 
   private get db() {
@@ -465,6 +467,8 @@ export class UserService {
         .insert(sysUserRole)
         .values(roleIds.map((roleId) => ({ userId, roleId })));
     }
+
+    await this.permissionService.invalidateAll();
 
     // 查询分配的角色名称
     let roleNames = '无';

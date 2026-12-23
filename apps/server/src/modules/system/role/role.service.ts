@@ -13,6 +13,7 @@ import {
 } from '../../../database/schema';
 import { DatabaseService } from '../../../database/database.service';
 import { ChangeLogService } from '../../../core/audit/change-log.service';
+import { PermissionService } from '../../../core/auth/permission.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { QueryRoleDto } from './dto/query-role.dto';
@@ -22,6 +23,7 @@ export class RoleService {
   constructor(
     private databaseService: DatabaseService,
     private changeLog: ChangeLogService,
+    private permissionService: PermissionService,
   ) {}
 
   private get db() {
@@ -217,6 +219,7 @@ export class RoleService {
       ],
     });
 
+    await this.permissionService.invalidateAll();
     return updated;
   }
 
@@ -237,6 +240,7 @@ export class RoleService {
       .update(sysRole)
       .set({ deletedAt: new Date() })
       .where(eq(sysRole.id, id));
+    await this.permissionService.invalidateAll();
   }
 
   async assignMenus(roleId: string, menuIds: string[]) {
@@ -260,6 +264,7 @@ export class RoleService {
       );
     }
 
+    await this.permissionService.invalidateAll();
     return this.findOne(roleId);
   }
 

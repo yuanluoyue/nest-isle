@@ -107,6 +107,11 @@ const SearchModal = ({ open, onClose }: SearchModalProps) => {
       <Input
         ref={inputRef}
         prefix={<SearchOutlined style={{ color: 'var(--text-faint)' }} />}
+        suffix={
+          <Typography.Text keyboard className="small">
+            Ctrl K
+          </Typography.Text>
+        }
         placeholder="搜索菜单、用户、表单、提示词..."
         value={keyword}
         onChange={handleInputChange}

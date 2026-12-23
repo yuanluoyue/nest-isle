@@ -6,6 +6,26 @@
  * 颜色全部取 theme.ts 注入的 CSS 变量，明暗主题自动跟随。
  */
 
+/* ── 动效令牌与全局降动效兜底 ─────────────────────────── */
+:root {
+  --dur-fast: 140ms;
+  --dur-mid: 200ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 html[data-theme='light'] {
   color-scheme: light;
 }
@@ -20,6 +40,7 @@ html[data-theme='dark'] {
   font-family: var(--font-family);
   font-size: var(--type-body);
   line-height: 1.5;
+  transition: background-color var(--dur-mid) var(--ease), color var(--dur-mid) var(--ease);
 }
 
 .console-root *,
@@ -183,6 +204,21 @@ html[data-theme='dark'] {
   background: var(--fill);
   color: var(--primary);
 }
+/* antd Button 版本的顶栏图标按钮：统一成 34px 圆形热区 */
+.console-header .console-header__icon.ant-btn,
+.console-header .console-header__toggle.ant-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+.console-header .console-header__icon.ant-btn:hover,
+.console-header .console-header__toggle.ant-btn:hover {
+  background: var(--fill);
+  color: var(--primary);
+}
 .console-header__tenant-group {
   display: inline-flex;
   align-items: center;
@@ -284,6 +320,81 @@ html[data-theme='dark'] {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+/* 路由切换时的内容入场动画：轻微上移 + 淡入，不阻塞交互 */
+.console-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  animation: console-page-in var(--dur-slow) var(--ease-out) both;
+}
+@keyframes console-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── 面包屑右侧「最近访问」小标签 ─────────────────────── */
+.console-crumbs__recent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.console-crumbs__recent::-webkit-scrollbar {
+  display: none;
+}
+.console-crumb-tag.ant-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin: 0;
+  border-color: var(--border-light);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  line-height: 22px;
+  padding: 0 5px 0 8px;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.console-crumb-tag__link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  font-family: inherit;
+}
+.console-crumb-tag:hover {
+  border-color: var(--primary);
+}
+.console-crumb-tag:hover .console-crumb-tag__link {
+  color: var(--primary);
+}
+.console-crumb-tag--active.ant-tag {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.console-crumb-tag--active .console-crumb-tag__link {
+  color: var(--sider-active-text);
+  font-weight: 500;
+}
+.console-crumb-tag .ant-tag-close-icon {
+  color: var(--text-faint);
+  font-size: 10px;
+  margin-inline-start: 4px;
 }
 
 /* ── 页面基础块 ───────────────────────────────────────── */
@@ -680,6 +791,18 @@ html[data-theme='dark'] {
   padding: 6px;
   gap: 2px;
 }
+.console-notify-list.ant-list {
+  padding: 6px;
+}
+.console-notify-list .ant-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.console-notify-list__item.ant-list-item {
+  padding: 0;
+  border: 0;
+}
 .console-notify-item {
   display: block;
   width: 100%;
@@ -798,29 +921,34 @@ html[data-theme='dark'] {
 
 /* ── 工作台快捷入口 ───────────────────────────────────── */
 
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 10px;
+.quick-link-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.quick-link-card.ant-card {
+  border-color: var(--border);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.quick-link-card.ant-card .ant-card-body {
+  padding: 12px;
+}
+.quick-link-card.ant-card:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  transform: translateY(-2px);
 }
 .quick-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
   color: var(--text);
-  text-decoration: none;
-  transition:
-    border-color 0.2s,
-    color 0.2s,
-    background 0.2s;
+  transition: color var(--dur-fast) var(--ease);
 }
-.quick-link:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+.quick-link-card.ant-card:hover .quick-link {
   color: var(--primary);
 }
 .quick-link__icon {
@@ -833,6 +961,10 @@ html[data-theme='dark'] {
   background: var(--primary-soft);
   color: var(--primary);
   font-size: 16px;
+  transition: background var(--dur-fast) var(--ease);
+}
+.quick-link-card.ant-card:hover .quick-link__icon {
+  background: var(--surface);
 }
 .quick-link strong {
   display: block;
@@ -844,6 +976,20 @@ html[data-theme='dark'] {
   margin-top: 2px;
   font-size: 11px;
   color: var(--text-faint);
+}
+
+/* 顶栏未读角标轻微呼吸，提醒新消息但不打扰 */
+.console-header__icon .ant-badge-count {
+  animation: console-badge-pulse 2.4s var(--ease-in-out, ease-in-out) infinite;
+}
+@keyframes console-badge-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 0%, transparent);
+  }
 }
 
 /* ── 响应式 ───────────────────────────────────────────── */

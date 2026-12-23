@@ -8,9 +8,10 @@ allowBuilds:
   core-js: true
   esbuild: true
   unrs-resolver: true
-  # 以下两个原生加速包的构建脚本此前就未启用，显式标记为忽略
+  # 以下原生加速包的构建脚本此前就未启用，显式标记为忽略
   msgpackr-extract: false
   protobufjs: false
+  '@parcel/watcher': false
 # 新发布的包需静置满 24 小时才允许安装（供应链保护）；
 # 本次显式升级、已确认来源的包单独放行。
 minimumReleaseAge: 1440

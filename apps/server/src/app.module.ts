@@ -13,6 +13,7 @@ import { AuthModule } from './core/auth/auth.module';
 import { JwtAuthGuard } from './core/auth/jwt-auth.guard';
 import { PermissionsGuard } from './core/auth/permissions.guard';
 import { CacheModule } from './core/cache/cache.module';
+import { RedisThrottlerStorage } from './core/cache/redis-throttler.storage';
 import { ObservabilityModule } from './core/observability/observability.module';
 import { RequestContextMiddleware } from './core/observability/request-context.middleware';
 import { QueueModule } from './core/queue/queue.module';
@@ -40,14 +41,18 @@ import { SearchModule } from './modules/search/search.module';
       envFilePath: ['.env.local', '.env'],
     }),
     // 全局基础限流；登录/注册在控制器上单独收紧
+    // 计数放 Redis，多副本共享阈值；对象形式才能传自定义 storage
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => [
-        {
-          ttl: config.get<number>('throttle.ttlSeconds', 60) * 1000,
-          limit: config.get<number>('throttle.limit', 200),
-        },
-      ],
+      inject: [ConfigService, RedisThrottlerStorage],
+      useFactory: (config: ConfigService, storage: RedisThrottlerStorage) => ({
+        throttlers: [
+          {
+            ttl: config.get<number>('throttle.ttlSeconds', 60) * 1000,
+            limit: config.get<number>('throttle.limit', 200),
+          },
+        ],
+        storage,
+      }),
     }),
     DatabaseModule,
     HealthModule,

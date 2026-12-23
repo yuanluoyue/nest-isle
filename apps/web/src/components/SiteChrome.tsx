@@ -13,21 +13,14 @@ export function Logo({ className = '' }: { className?: string }) {
   }, [fetchProfile]);
 
   const orgName = getOrgName(profile);
-  const initial = Array.from(orgName)[0]?.toUpperCase() ?? 'A';
 
   return (
     <Link to="/" className={`flex items-center gap-2.5 ${className}`}>
-      {profile?.logo ? (
-        <img
-          src={profile.logo}
-          alt={orgName}
-          className="h-8 w-8 rounded-lg object-cover"
-        />
-      ) : (
-        <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">
-          {initial}
-        </span>
-      )}
+      <img
+        src={profile?.logo || '/logo.svg'}
+        alt={orgName}
+        className="h-8 w-8 rounded-lg object-cover"
+      />
       <span className="text-[15px] font-semibold tracking-tight text-slate-900">
         {orgName}
       </span>

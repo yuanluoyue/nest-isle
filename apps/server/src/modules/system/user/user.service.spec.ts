@@ -78,6 +78,9 @@ function createService() {
   const sessionService = {
     invalidateUserSessions: jest.fn().mockResolvedValue(undefined),
   };
+  const permissionService = {
+    invalidateAll: jest.fn().mockResolvedValue(undefined),
+  };
 
   const service = new UserService(
     { db } as any,
@@ -87,6 +90,7 @@ function createService() {
     changeLog as any,
     loginAttempt as any,
     sessionService as any,
+    permissionService as any,
   );
 
   return {

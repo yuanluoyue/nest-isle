@@ -141,12 +141,12 @@ const MenuPage = () => {
     {
       title: '菜单名称',
       dataIndex: 'name',
-      width: 200,
+      width: 170,
     },
     {
       title: '类型',
       dataIndex: 'type',
-      width: 80,
+      width: 72,
       render: (v) => {
         const t = typeMap[v ?? 0];
         return <Tag color={t.color}>{t.text}</Tag>;
@@ -155,42 +155,42 @@ const MenuPage = () => {
     {
       title: '图标',
       dataIndex: 'icon',
-      width: 100,
+      width: 90,
       render: (v) => v || '-',
     },
     {
       title: '路由路径',
       dataIndex: 'path',
-      width: 180,
+      width: 160,
       render: (v) => v || '-',
     },
     {
       title: '组件路径',
       dataIndex: 'component',
-      width: 160,
+      width: 150,
       render: (v) => v || '-',
     },
     {
       title: '权限标识',
       dataIndex: 'permission',
-      width: 180,
+      width: 170,
       render: (v) => v ? <Tag color="orange">{v}</Tag> : '-',
     },
     {
       title: '排序',
       dataIndex: 'sort',
-      width: 70,
+      width: 64,
     },
     {
       title: '可见',
       dataIndex: 'visible',
-      width: 70,
+      width: 64,
       render: (v) => v === 0 ? <Tag color="green">是</Tag> : <Tag color="red">否</Tag>,
     },
     {
       title: '状态',
       dataIndex: 'status',
-      width: 70,
+      width: 64,
       render: (v) => {
         const s = statusMap[v ?? 0];
         return <Tag color={s.color}>{s.text}</Tag>;
@@ -274,7 +274,7 @@ const MenuPage = () => {
         columns={columns}
         dataSource={data}
         loading={loading}
-        scroll={{ x: 1300 }}
+        scroll={{ x: 1160 }}
         paginated={false}
         defaultExpandAllRows
         onRefresh={fetchData}

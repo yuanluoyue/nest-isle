@@ -150,7 +150,6 @@ const LoginPage = () => {
   };
 
   const brandName = getBrandName(profile);
-  const brandInitial = Array.from(brandName)[0]?.toUpperCase() ?? 'A';
 
   // 颜色全部取 antd token，亮/暗主题自动跟随
   const cssVars = {
@@ -170,11 +169,7 @@ const LoginPage = () => {
         <div>
           <div className="login-brand">
             <div className="login-brand-mark">
-              {profile?.logo ? (
-                <img src={profile.logo} alt={brandName} />
-              ) : (
-                brandInitial
-              )}
+              <img src={profile?.logo || '/logo.svg'} alt={brandName} />
             </div>
             <div>
               <div className="login-brand-name">{brandName}</div>

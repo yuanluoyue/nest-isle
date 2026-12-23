@@ -376,28 +376,28 @@ const UserPage = () => {
   };
 
   const columns: ColumnsType<UserItem> = [
-    { title: '用户名', dataIndex: 'username', width: 120 },
-    { title: '昵称', dataIndex: 'nickname', width: 120 },
-    { title: '性别', dataIndex: 'gender', width: 80, render: (v) => genderMap[v ?? 0] ?? '未知' },
-    { title: '手机号', dataIndex: 'phone', width: 140 },
-    { title: '邮箱', dataIndex: 'email', width: 180, ellipsis: true },
+    { title: '用户名', dataIndex: 'username', width: 110 },
+    { title: '昵称', dataIndex: 'nickname', width: 110 },
+    { title: '性别', dataIndex: 'gender', width: 64, render: (v) => genderMap[v ?? 0] ?? '未知' },
+    { title: '手机号', dataIndex: 'phone', width: 120 },
+    { title: '邮箱', dataIndex: 'email', width: 150, ellipsis: true },
     {
       title: '部门',
       dataIndex: 'deptName',
-      width: 140,
+      width: 110,
       render: (v: string | null) => v || <span style={{ color: '#bbb' }}>未分配</span>,
     },
     {
       title: '角色',
       dataIndex: 'roles',
-      width: 160,
+      width: 140,
       render: (roles: UserItem['roles']) =>
         roles?.map((r) => <Tag key={r.id} color="blue">{r.name}</Tag>),
     },
     {
       title: '状态',
       dataIndex: 'status',
-      width: 80,
+      width: 72,
       render: (v) => {
         const s = statusMap[v ?? 0];
         return <Tag color={s.color}>{s.text}</Tag>;
@@ -406,12 +406,12 @@ const UserPage = () => {
     {
       title: '创建时间',
       dataIndex: 'createdAt',
-      width: 180,
+      width: 150,
       render: (v) => v ? new Date(v).toLocaleString() : '-',
     },
     {
       title: '操作',
-      width: 200,
+      width: 190,
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
@@ -527,7 +527,7 @@ const UserPage = () => {
         columns={columns}
         dataSource={data}
         loading={loading}
-        scroll={{ x: 1300 }}
+        scroll={{ x: 1240 }}
         page={query.page}
         pageSize={query.pageSize}
         total={total}
@@ -668,7 +668,7 @@ const UserPage = () => {
         onCancel={() => setModalOpen(false)}
         confirmLoading={modalLoading}
         width={600}
-        destroyOnHidden
+        forceRender
         afterOpenChange={(open) => {
           if (open && editRecord) {
             form.setFieldsValue(editRecord);
@@ -762,7 +762,7 @@ const UserPage = () => {
         open={resetModalOpen}
         onOk={handleResetPasswordOk}
         onCancel={() => setResetModalOpen(false)}
-        destroyOnHidden
+        forceRender
       >
         <Form form={resetForm} layout="vertical" preserve={false}>
           <Form.Item
