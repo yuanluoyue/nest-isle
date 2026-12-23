@@ -24,6 +24,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const modelTypeColorMap: Record<string, string> = {
   chat: 'blue',
@@ -186,7 +187,7 @@ const ModelPage = () => {
     },
     {
       title: '操作',
-      width: 80,
+      width: actionColumnWidth(2),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

@@ -27,6 +27,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const categoryMap: Record<string, { color: string; text: string }> = {
   system: { color: 'blue', text: '系统' },
@@ -187,7 +188,7 @@ const NoticePage = () => {
     },
     {
       title: '操作',
-      width: 110,
+      width: actionColumnWidth(3),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

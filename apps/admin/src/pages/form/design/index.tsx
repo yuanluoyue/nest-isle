@@ -39,6 +39,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'orange', text: '草稿' },
@@ -202,7 +203,7 @@ const FormDesignPage = () => {
     },
     {
       title: '操作',
-      width: 280,
+      width: actionColumnWidth(6),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

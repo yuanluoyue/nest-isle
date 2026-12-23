@@ -8,6 +8,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'green', text: '成功' },
@@ -86,7 +87,7 @@ const LoginLogPage = () => {
     },
     {
       title: '操作',
-      width: 60,
+      width: actionColumnWidth(1),
       fixed: 'right',
       render: (_, record) => (
         <TableAction title="详情" icon={<EyeOutlined />} onClick={() => handleDetail(record)} />

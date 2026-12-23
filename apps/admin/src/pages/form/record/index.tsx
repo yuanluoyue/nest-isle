@@ -23,6 +23,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const FormRecordPage = () => {
   const { token } = theme.useToken();
@@ -149,7 +150,7 @@ const FormRecordPage = () => {
     },
     {
       title: '操作',
-      width: 120,
+      width: actionColumnWidth(3),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

@@ -38,6 +38,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 /**
  * 纯前端 Cron 表达式翻译（支持 5 位和 6 位格式）
  */
@@ -339,7 +340,7 @@ const JobPage = () => {
     },
     {
       title: '操作',
-      width: 200,
+      width: actionColumnWidth(5),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

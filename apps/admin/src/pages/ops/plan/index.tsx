@@ -42,6 +42,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 /** 分 → 元，只用于展示 */
 const fenToYuan = (fen: number | null | undefined) =>
@@ -255,7 +256,7 @@ const PlanPage = () => {
     { title: '排序', dataIndex: 'sort', width: 70 },
     {
       title: '操作',
-      width: 150,
+      width: actionColumnWidth(3),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

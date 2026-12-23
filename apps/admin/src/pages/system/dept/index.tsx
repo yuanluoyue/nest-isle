@@ -36,6 +36,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 /** 默认部门的标识，后端不允许改这个 code、也不允许删这个部门 */
 const DEFAULT_DEPT_CODE = 'hq';
@@ -225,7 +226,7 @@ const DeptPage = () => {
     },
     {
       title: '操作',
-      width: 150,
+      width: actionColumnWidth(3),
       fixed: 'right',
       render: (_, record) => {
         const isDefault = record.code === DEFAULT_DEPT_CODE;

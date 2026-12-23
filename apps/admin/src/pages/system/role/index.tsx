@@ -23,6 +23,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 /** 数据范围档位，与后端 sys_role.data_scope 一一对应 */
 const dataScopeMap: Record<number, { text: string; color?: string }> = {
@@ -266,7 +267,7 @@ const RolePage = () => {
     },
     {
       title: '操作',
-      width: 140,
+      width: actionColumnWidth(3),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

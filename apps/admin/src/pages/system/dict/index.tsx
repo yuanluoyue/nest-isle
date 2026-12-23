@@ -30,6 +30,7 @@ import {
 } from '../../../api/dict';
 import { useListQuery } from '../../../hooks/useListQuery';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const statusMap: Record<number, { color: string; text: string }> = {
   0: { color: 'green', text: '正常' },
@@ -285,7 +286,7 @@ const DictPage = () => {
     },
     {
       title: '操作',
-      width: 80,
+      width: actionColumnWidth(2),
       fixed: 'right',
       render: (_, record) => (
         <div onClick={(e) => e.stopPropagation()}>
@@ -319,7 +320,7 @@ const DictPage = () => {
     { title: '备注', dataIndex: 'remark', ellipsis: true },
     {
       title: '操作',
-      width: 80,
+      width: actionColumnWidth(2),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

@@ -36,6 +36,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const typeMap: Record<number, { color: string; text: string }> = {
   0: { color: 'blue', text: '系统内置' },
@@ -154,7 +155,7 @@ export default function ConfigPage() {
     { title: '备注', dataIndex: 'remark', width: 160, ellipsis: true },
     {
       title: '操作',
-      width: 120,
+      width: actionColumnWidth(2),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

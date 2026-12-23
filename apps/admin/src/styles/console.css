@@ -632,6 +632,10 @@ html[data-theme='dark'] {
 .ant-table .ant-space {
   gap: var(--space-1) !important;
 }
+/* 右侧固定操作列不换行：宽度由 actionColumnWidth(按钮数) 计算，窄屏滚动时也不折行 */
+.ant-table .ant-table-cell-fix-right {
+  white-space: nowrap;
+}
 
 /* ── 数据表工具条 ─────────────────────────────────────── */
 

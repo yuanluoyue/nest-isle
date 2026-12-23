@@ -22,6 +22,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 const typeColorMap: Record<string, string> = {
   openai: 'green',
@@ -177,7 +178,7 @@ const ProviderPage = () => {
     { title: '优先级', dataIndex: 'priority', width: 80 },
     {
       title: '操作',
-      width: 120,
+      width: actionColumnWidth(3),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>

@@ -59,6 +59,7 @@ import { getRoleList } from '../../../api/role';
 import { getDeptTree } from '../../../api/dept';
 import { downloadBlob, filenameFromDisposition } from '../../../utils/download';
 import { useListQuery } from '../../../hooks/useListQuery';
+import { actionColumnWidth } from '../../../utils/table';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
@@ -411,7 +412,7 @@ const UserPage = () => {
     },
     {
       title: '操作',
-      width: 190,
+      width: actionColumnWidth(5),
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
@@ -527,7 +528,7 @@ const UserPage = () => {
         columns={columns}
         dataSource={data}
         loading={loading}
-        scroll={{ x: 1240 }}
+        scroll={{ x: 1220 }}
         page={query.page}
         pageSize={query.pageSize}
         total={total}

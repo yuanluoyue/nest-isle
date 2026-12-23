@@ -19,6 +19,7 @@ import { useListQuery } from '../../../hooks/useListQuery';
 import { DataTable } from '../../../components/DataTable';
 import { SearchCard } from '../../../components/SearchCard';
 import { TableAction } from '../../../components/TableAction';
+import { actionColumnWidth } from '../../../utils/table';
 
 dayjs.extend(relativeTime);
 dayjs.locale('zh-cn');
@@ -114,7 +115,7 @@ export default function SessionPage() {
     },
     {
       title: '操作',
-      width: 80,
+      width: actionColumnWidth(1),
       fixed: 'right',
       render: (_, record) =>
         record.online ? (
